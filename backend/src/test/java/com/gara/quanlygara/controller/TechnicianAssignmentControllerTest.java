@@ -69,7 +69,16 @@ class TechnicianAssignmentControllerTest extends ApiTestSupport {
 
     @BeforeEach
     void setUp() {
-        jdbc.execute("CREATE TABLE IF NOT EXISTS BaoGia (MaBaoGia INT PRIMARY KEY,MaPhieuSuaChua INT,TrangThai NVARCHAR(50),NgayLap TIMESTAMP)");
+        jdbc.execute("""
+            CREATE TABLE IF NOT EXISTS BaoGia (
+                MaBaoGia INT PRIMARY KEY,
+                MaPhieuSuaChua INT NOT NULL,
+                NgayLap TIMESTAMP NOT NULL,
+                TongTien DECIMAL(18,2) NOT NULL DEFAULT 0,
+                TrangThai NVARCHAR(50) NOT NULL,
+                NgayXacNhan TIMESTAMP
+            )
+            """);
         jdbc.execute("ALTER TABLE KyThuatVien ADD COLUMN IF NOT EXISTS GioiHanXe INT DEFAULT 2 NOT NULL");
         jdbc.execute("CREATE TABLE IF NOT EXISTS CaLamKyThuatVien(Id INT PRIMARY KEY,TenCa NVARCHAR(100),BatDau TIME,KetThuc TIME,IsActive BOOLEAN DEFAULT TRUE)");
         jdbc.execute("CREATE TABLE IF NOT EXISTS LichLamKyThuatVien(MaKyThuatVien INT,Ngay DATE,MaCa INT)");
