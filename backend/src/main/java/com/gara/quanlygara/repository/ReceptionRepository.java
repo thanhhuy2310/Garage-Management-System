@@ -18,12 +18,12 @@ public interface ReceptionRepository extends JpaRepository<InsuranceReception,In
         """,nativeQuery=true)
     int countOpenForVehicle(@Param("vehicleId") int vehicleId);
     @Query(value="""
-        SELECT t.MaTiepNhan id,t.MaXe vehicleId,x.MaKhachHang customerId,k.HoTen customerName,
+        SELECT t.MaTiepNhan id,t.MaXe vehicleId,COALESCE(t.MaKhachHangTiepNhan,x.MaKhachHang) customerId,k.HoTen customerName,
             x.BienSo licensePlate,t.MaLichHen appointmentId,t.SoKmTiepNhan mileage,
             t.TinhTrangBanDau initialCondition,t.YeuCauKhachHang customerRequest,t.GhiChu notes,
             t.NgayTiepNhan receivedAt,t.NgayCapNhat updatedAt,t.MaNhanVienTiepNhan receivedBy,
             t.PhienBan version,p.MaPhieuSuaChua repairOrderId,p.TrangThai repairStatus
-        FROM PhieuTiepNhan t JOIN Xe x ON x.MaXe=t.MaXe JOIN KhachHang k ON k.MaKhachHang=x.MaKhachHang
+        FROM PhieuTiepNhan t JOIN Xe x ON x.MaXe=t.MaXe JOIN KhachHang k ON k.MaKhachHang=COALESCE(t.MaKhachHangTiepNhan,x.MaKhachHang)
         LEFT JOIN PhieuSuaChua p ON p.MaTiepNhan=t.MaTiepNhan
         WHERE (:id=0 OR t.MaTiepNhan=:id) ORDER BY t.MaTiepNhan DESC
         """,nativeQuery=true)
