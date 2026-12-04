@@ -47,7 +47,7 @@ public class BillingService {
                 SELECT h.*, x.BienSo, k.HoTen, COALESCE(p.DaTra, 0) AS DaTra
                 FROM HoaDon h JOIN PhieuSuaChua s ON s.MaPhieuSuaChua = h.MaPhieuSuaChua
                 JOIN PhieuTiepNhan t ON t.MaTiepNhan = s.MaTiepNhan
-                JOIN Xe x ON x.MaXe = t.MaXe JOIN KhachHang k ON k.MaKhachHang = x.MaKhachHang
+                JOIN Xe x ON x.MaXe = t.MaXe JOIN KhachHang k ON k.MaKhachHang = COALESCE(t.MaKhachHangTiepNhan,x.MaKhachHang)
                 LEFT JOIN (SELECT MaHoaDon, SUM(SoTien) AS DaTra FROM ThanhToan GROUP BY MaHoaDon) p
                     ON p.MaHoaDon = h.MaHoaDon
                 ORDER BY h.NgayLap DESC, h.MaHoaDon DESC
