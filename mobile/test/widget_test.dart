@@ -1,11 +1,10 @@
-import 'package:garage_customer_mobile/services/appointment_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:garage_customer_mobile/app/app.dart';
 import 'package:garage_customer_mobile/models/vehicle.dart';
-import 'package:garage_customer_mobile/services/auth_service.dart';
-import 'package:garage_customer_mobile/services/home_service.dart';
 import 'package:garage_customer_mobile/services/vehicle_service.dart';
+
+import 'support/service_fakes.dart';
 
 void main() {
   testWidgets('customer can open login and enter the app', (tester) async {

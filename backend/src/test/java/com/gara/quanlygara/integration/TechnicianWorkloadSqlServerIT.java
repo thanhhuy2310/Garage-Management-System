@@ -33,7 +33,7 @@ class TechnicianWorkloadSqlServerIT {
         tx.executeWithoutResult(status->{
             keys[0]=id("INSERT INTO NhanVien(HoTen,ChucVu) OUTPUT INSERTED.MaNhanVien VALUES (N'Trần Minh Hải',N'Kỹ thuật viên')");
             jdbc.update("INSERT INTO KyThuatVien(MaNhanVien,GioiHanXe) VALUES (?,1)",keys[0]);
-            keys[1]=id("INSERT INTO CaLamKyThuatVien(TenCa,BatDau,KetThuc) OUTPUT INSERTED.Id VALUES (N'Ca kiểm thử đồng thời','00:00','23:59:59')");
+            keys[1]=id("SELECT TOP (1) Id FROM CaLamKyThuatVien WHERE IsActive=1 ORDER BY BatDau");
             jdbc.update("INSERT INTO LichLamKyThuatVien(MaKyThuatVien,Ngay,MaCa) VALUES(?,?,?)",keys[0],LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")),keys[1]);
             keys[2]=id("INSERT INTO KhachHang(HoTen,SoDienThoai) OUTPUT INSERTED.MaKhachHang VALUES(N'Lê Thanh An',?)",UUID.randomUUID().toString().substring(0,20));
             for(int n=0;n<2;n++) {
@@ -64,17 +64,16 @@ class TechnicianWorkloadSqlServerIT {
                 for(int car:cars)jdbc.update("DELETE FROM Xe WHERE MaXe=?",car);
                 jdbc.update("DELETE FROM KhachHang WHERE MaKhachHang=?",keys[2]);
                 jdbc.update("DELETE FROM LichLamKyThuatVien WHERE MaKyThuatVien=?",keys[0]);
-                jdbc.update("DELETE FROM CaLamKyThuatVien WHERE Id=?",keys[1]);
                 jdbc.update("DELETE FROM KyThuatVien WHERE MaNhanVien=?",keys[0]);
                 jdbc.update("DELETE FROM NhanVien WHERE MaNhanVien=?",keys[0]);
             });
         }
     }
     @Test void persistsSchedulesCountsDistinctWorkAndReleasesCompletedOrders() {
-        assertEquals("QuanLyGaraOTo_Verify_20261029",jdbc.queryForObject("SELECT DB_NAME()",String.class));
+        assertTrue(jdbc.queryForObject("SELECT DB_NAME()",String.class).matches("QuanLyGaraOTo_Verify_\\d{8}"));
         int employee=id("INSERT INTO NhanVien(HoTen,ChucVu) OUTPUT INSERTED.MaNhanVien VALUES (N'Nguyễn Minh Quang',N'Kỹ thuật viên')");
         jdbc.update("INSERT INTO KyThuatVien(MaNhanVien) VALUES (?)",employee);
-        int shift=id("INSERT INTO CaLamKyThuatVien(TenCa,BatDau,KetThuc) OUTPUT INSERTED.Id VALUES (N'Ca kiểm thử','00:00','23:59:59')");
+        int shift=id("SELECT TOP (1) Id FROM CaLamKyThuatVien WHERE IsActive=1 ORDER BY BatDau");
         LocalDate date=LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         workload.saveSchedule(employee,new TechnicianWorkloadService.ScheduleRequest(date,List.of(shift),2));
         assertTrue(workload.list(date).stream().filter(t->t.id()==employee).findFirst().orElseThrow().assignable());

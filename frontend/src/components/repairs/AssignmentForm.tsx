@@ -69,13 +69,18 @@ export default function AssignmentForm({
         onRetry={query.reload}
       />
       {query.data && <>
-        <div className="overflow-x-auto"><table className="w-full text-sm">
-          <thead><tr><th className="text-left">Kỹ thuật viên</th><th>Trạng thái</th><th>Ca làm</th><th>Xe / giới hạn</th><th>Việc còn lại</th><th>Xong hôm nay</th></tr></thead>
+        <div className="hidden overflow-x-auto lg:block"><table className="w-full text-sm">
+          <thead><tr><th className="text-left">Nhân viên</th><th>Trạng thái</th><th>Ca làm và thời gian</th><th>Xe / giới hạn</th><th>Việc còn lại</th><th>Xong hôm nay</th></tr></thead>
           <tbody>{query.data.map(t=><tr key={t.id} className="border-t border-border">
-            <td className="py-2">{t.fullName}</td><td>{t.status}</td>
-            <td>{t.shiftStatus}<br/>{t.shifts.map(s=>`${s.name} ${s.start.slice(0,5)}–${s.end.slice(0,5)}`).join(', ')}</td>
+            <td className="py-2"><span className="block font-medium">{t.fullName}</span><span className="text-muted-foreground">{t.position}</span></td><td>{t.status}<br/><span className="text-muted-foreground">{t.shiftStatus}</span></td>
+            <td>{t.shifts.length?t.shifts.map(s=><span key={s.id} className="block">{s.name} · {s.start.slice(0,5)}–{s.end.slice(0,5)}</span>):<span className="text-muted-foreground">Chưa xếp ca</span>}</td>
             <td>{t.activeVehicles} / {t.vehicleLimit}</td><td>{t.pendingTasks}</td><td>{t.completedToday}</td>
           </tr>)}</tbody></table></div>
+        <div className="grid gap-3 lg:hidden">{query.data.map(t=><article key={t.id} className="rounded-xl border border-border p-4">
+          <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">{t.fullName}</h3><p className="text-sm text-muted-foreground">{t.position}</p></div><span className="rounded-full bg-muted px-3 py-1 text-sm">{t.status}</span></div>
+          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-muted-foreground">Trạng thái ca</dt><dd className="font-medium">{t.shiftStatus}</dd></div><div><dt className="text-muted-foreground">Xe đang xử lý</dt><dd className="font-medium">{t.activeVehicles} / {t.vehicleLimit}</dd></div><div><dt className="text-muted-foreground">Việc còn lại</dt><dd className="font-medium">{t.pendingTasks}</dd></div><div><dt className="text-muted-foreground">Hoàn tất hôm nay</dt><dd className="font-medium">{t.completedToday}</dd></div></dl>
+          <div className="mt-3 border-t border-border pt-3 text-sm"><p className="font-medium">Ca làm</p>{t.shifts.length?t.shifts.map(s=><p key={s.id} className="text-muted-foreground">{s.name} · {s.start.slice(0,5)}–{s.end.slice(0,5)}</p>):<p className="text-muted-foreground">Chưa xếp ca</p>}</div>
+        </article>)}</div>
         <TechnicianSchedule technicians={query.data} onSaved={query.reload} onBusyChange={onBusyChange}/>
       </>}
       {!query.loading &&

@@ -1,5 +1,4 @@
 import 'customer_api.dart';
-export '../demo/home_demo.dart';
 import '../models/customer_profile.dart';
 import '../models/home_summary.dart';
 

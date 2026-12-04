@@ -1,6 +1,5 @@
 import '../models/customer_notification.dart';
 import 'customer_api.dart';
-export '../demo/notification_demo.dart';
 
 abstract interface class NotificationService {
   Future<List<CustomerNotification>> getNotifications(int customerId);

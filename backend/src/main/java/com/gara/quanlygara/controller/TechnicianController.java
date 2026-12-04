@@ -36,19 +36,6 @@ public class TechnicianController {
     @PreAuthorize("hasRole('MANAGER')")
     public Object shifts() { return ApiResponse.success("Ca làm việc.",workload.shifts()); }
 
-    @org.springframework.web.bind.annotation.PostMapping("/shifts")
-    @PreAuthorize("hasRole('MANAGER')")
-    public Object createShift(@jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody com.gara.quanlygara.service.TechnicianWorkloadService.ShiftRequest request) {
-        workload.saveShift(null,request); return ApiResponse.success("Đã thêm ca làm.",null);
-    }
-
-    @org.springframework.web.bind.annotation.PutMapping("/shifts/{id}")
-    @PreAuthorize("hasRole('MANAGER')")
-    public Object updateShift(@org.springframework.web.bind.annotation.PathVariable Integer id,
-        @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody com.gara.quanlygara.service.TechnicianWorkloadService.ShiftRequest request) {
-        workload.saveShift(id,request); return ApiResponse.success("Đã cập nhật ca làm.",null);
-    }
-
     @org.springframework.web.bind.annotation.PutMapping("/{id}/schedule")
     @PreAuthorize("hasRole('MANAGER')")
     public Object schedule(@org.springframework.web.bind.annotation.PathVariable int id,

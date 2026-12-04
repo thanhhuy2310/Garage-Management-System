@@ -1,4 +1,3 @@
-export '../demo/appointment_demo.dart';
 import '../models/appointment.dart';
 
 abstract interface class AppointmentService {
