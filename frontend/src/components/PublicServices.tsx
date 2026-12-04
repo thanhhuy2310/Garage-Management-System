@@ -1,4 +1,4 @@
-import {formatMoney as formatCurrency} from "../utils/garageFormat";
+import {formatMoney as formatCurrency,serviceTypeLabel} from "../utils/garageFormat";
 import {usePublicCatalog} from "./PublicCatalogProvider";
 import { useMemo } from "react";
 import { Icons } from "./ui";
@@ -22,7 +22,7 @@ export default function PublicServices({ onBook, onViewAll }: PublicServicesProp
   const groups = useMemo(() => {
     const map = new Map<string, { count: number; minPrice: number; sample: string }>();
     for (const service of dichVu) {
-      const key = service.LoaiDichVu ?? "Dịch vụ khác";
+      const key = service.LoaiDichVu ? serviceTypeLabel(service.LoaiDichVu) : "Dịch vụ khác";
       const current = map.get(key);
       if (!current) map.set(key, { count: 1, minPrice: service.DonGia, sample: service.TenDichVu });
       else {
