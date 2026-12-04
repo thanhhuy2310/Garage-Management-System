@@ -64,6 +64,13 @@ public class TechnicianWorkloadService {
                 .sorted(Comparator.comparing(Workload::assignable).reversed().thenComparingInt(Workload::activeVehicles)
                         .thenComparingInt(Workload::pendingTasks).thenComparing(Workload::fullName)).toList();
     }
+    @Transactional(readOnly=true)
+    public List<Shift> personalSchedule(int id, LocalDate date) {
+        if (!technicians.existsById(id)) throw new ResourceNotFoundException("Không tìm thấy kỹ thuật viên.");
+        return jdbc.query("SELECT c.Id,c.TenCa,c.BatDau,c.KetThuc FROM LichLamKyThuatVien l JOIN CaLamKyThuatVien c ON c.Id=l.MaCa WHERE l.MaKyThuatVien=? AND l.Ngay=? ORDER BY c.BatDau,c.Id",
+                (rs,n)->new Shift(rs.getInt(1),rs.getString(2),rs.getTime(3).toLocalTime(),rs.getTime(4).toLocalTime()),id,date);
+    }
+
     private Workload load(int id, String name, LocalDate date) {
         var now=LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         var shifts=jdbc.query("SELECT c.Id,c.TenCa,c.BatDau,c.KetThuc FROM LichLamKyThuatVien l JOIN CaLamKyThuatVien c ON c.Id=l.MaCa WHERE l.MaKyThuatVien=? AND l.Ngay=? ORDER BY c.BatDau",

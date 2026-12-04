@@ -22,6 +22,7 @@ const ALL_NAV_ITEMS = [
   { key: "reports", label: "Báo cáo – Thống kê", icon: Icons.barChart },
   { key: "staff", label: "Nhân viên", icon: Icons.userCheck },
   { key: "settings", label: "Tài khoản & Phân quyền", icon: Icons.settings },
+  { key: "my-schedule", label: "Lịch làm việc của tôi", icon: Icons.calendar },
   { key: "technician", label: "Công việc của tôi", icon: Icons.wrench },
   { key: "design-system", label: "Hệ thống giao diện", icon: Icons.info },
 ];

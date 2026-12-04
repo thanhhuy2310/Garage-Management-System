@@ -54,6 +54,13 @@ public class ServiceController {
                 "Thêm dịch vụ thành công.", serviceCatalogService.create(request)));
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('MANAGER')")
+    public ResponseEntity<ApiResponse<ServiceResponse>> deactivate(@PathVariable Integer id) {
+        return ResponseEntity.ok(ApiResponse.success("Đã ngừng cung cấp dịch vụ; lịch sử được giữ nguyên.",
+                serviceCatalogService.deactivate(id)));
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ApiResponse<ServiceResponse>> update(

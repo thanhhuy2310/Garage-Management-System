@@ -45,6 +45,25 @@ class TechnicianAssignmentControllerTest extends ApiTestSupport {
     @Autowired private EntityManager entityManager;
     @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+    @Test
+    void personalScheduleUsesAuthenticatedEmployeeAndDeniesWrites() throws Exception {
+        saveAccount(firstTechnician, "schedule-owner");
+        var day = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        jdbc.update("DELETE FROM LichLamKyThuatVien WHERE MaKyThuatVien=?", firstTechnician.getId());
+        mockMvc.perform(get("/api/technicians/me/schedule").param("date",day.toString())
+                .param("id", secondTechnician.getId().toString()).with(user("schedule-owner").roles("TECHNICIAN")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(0));
+        jdbc.update("INSERT INTO LichLamKyThuatVien VALUES (?,?,1)", firstTechnician.getId(), day);
+        mockMvc.perform(get("/api/technicians/me/schedule").param("date",day.toString()).with(user("schedule-owner").roles("TECHNICIAN")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1));
+        mockMvc.perform(get("/api/technicians/workload").with(user("schedule-owner").roles("TECHNICIAN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/technicians/{id}/schedule",firstTechnician.getId())
+                .with(user("schedule-owner").roles("TECHNICIAN")).contentType(APPLICATION_JSON)
+                .content("{\"date\":\""+day+"\",\"shiftIds\":[],\"vehicleLimit\":2}"))
+                .andExpect(status().isForbidden());
+    }
+
     private Employee firstTechnician;
     private Employee secondTechnician;
     private Employee receptionist;

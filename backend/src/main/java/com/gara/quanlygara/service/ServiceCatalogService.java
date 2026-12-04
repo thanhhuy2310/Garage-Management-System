@@ -60,6 +60,13 @@ public class ServiceCatalogService {
         return ServiceResponse.from(serviceRepository.save(service));
     }
 
+    @Transactional
+    public ServiceResponse deactivate(Integer id) {
+        GarageService service = findEntity(id);
+        service.setActive(false);
+        return ServiceResponse.from(serviceRepository.save(service));
+    }
+
     private GarageService findEntity(Integer id) {
         return serviceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy dịch vụ."));
