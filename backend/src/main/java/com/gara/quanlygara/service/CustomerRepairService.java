@@ -41,7 +41,7 @@ public class CustomerRepairService {
         var ids = jdbc.queryForList("""
                 SELECT p.MaPhieuSuaChua FROM PhieuSuaChua p
                 JOIN PhieuTiepNhan t ON t.MaTiepNhan = p.MaTiepNhan
-                JOIN Xe x ON x.MaXe = t.MaXe WHERE x.MaKhachHang = ?
+                WHERE t.MaKhachHangTiepNhan = ?
                 ORDER BY p.NgayLap DESC, p.MaPhieuSuaChua DESC
                 """, Integer.class, account.getCustomerId());
         return ids.stream().map(id -> new RepairOrderDetailResponse(

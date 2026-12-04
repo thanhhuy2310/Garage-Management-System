@@ -25,13 +25,13 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Intege
                    p.NgayLap AS createdAt, p.NgayBatDau AS startedAt,
                    p.NgayHoanThanh AS completedAt, p.TrangThai AS status, p.KetQua AS result,
                    x.BienSo AS licensePlate, x.HangXe AS brand, x.DongXe AS model,
-                   x.MaXe AS vehicleId, x.MaKhachHang AS customerId,
+                   x.MaXe AS vehicleId, COALESCE(t.MaKhachHangTiepNhan,x.MaKhachHang) AS customerId,
                    k.HoTen AS customerName, t.YeuCauKhachHang AS customerRequest,
                    t.TinhTrangBanDau AS initialCondition
             FROM PhieuSuaChua p
             JOIN PhieuTiepNhan t ON t.MaTiepNhan = p.MaTiepNhan
             JOIN Xe x ON x.MaXe = t.MaXe
-            JOIN KhachHang k ON k.MaKhachHang = x.MaKhachHang
+            JOIN KhachHang k ON k.MaKhachHang = COALESCE(t.MaKhachHangTiepNhan,x.MaKhachHang)
             WHERE (:orderId = 0 OR p.MaPhieuSuaChua = :orderId)
               AND (:technicianId = 0 OR EXISTS (
                   SELECT 1 FROM PhanCongKyThuatVien a

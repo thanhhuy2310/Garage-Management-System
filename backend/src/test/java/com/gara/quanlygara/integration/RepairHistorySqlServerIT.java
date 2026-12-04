@@ -116,7 +116,7 @@ class RepairHistorySqlServerIT {
     /** Tạo phiếu tiếp nhận + phiếu sửa chữa; completedAt = null thì không có ngày hoàn thành. */
     private int repairOrder(int vehicleId, String status, String completedAt, String result) {
         int reception = insert("PhieuTiepNhan", "MaTiepNhan", Map.of(
-                "MaXe", vehicleId, "NgayTiepNhan", Timestamp.valueOf("2026-03-01 08:00:00")));
+                "MaXe", vehicleId, "MaKhachHangTiepNhan", jdbc.queryForObject("SELECT MaKhachHang FROM Xe WHERE MaXe=?", Integer.class, vehicleId), "NgayTiepNhan", Timestamp.valueOf("2026-03-01 08:00:00")));
         Map<String, Object> values = new HashMap<>();
         values.put("MaTiepNhan", reception);
         values.put("NgayLap", Timestamp.valueOf("2026-03-01 09:00:00"));
@@ -240,10 +240,10 @@ class RepairHistorySqlServerIT {
 
         // 205 lượt hoàn tất, ngày hoàn thành tăng dần theo từng lượt để kiểm tra thứ tự mới nhất trước.
         jdbc.update("""
-                INSERT INTO PhieuTiepNhan (MaXe, NgayTiepNhan)
-                SELECT TOP (205) ?, DATEADD(MINUTE, ROW_NUMBER() OVER (ORDER BY (SELECT NULL)), '2025-01-01')
+                INSERT INTO PhieuTiepNhan (MaXe, MaKhachHangTiepNhan, NgayTiepNhan)
+                SELECT TOP (205) ?, ?, DATEADD(MINUTE, ROW_NUMBER() OVER (ORDER BY (SELECT NULL)), '2025-01-01')
                 FROM sys.all_objects
-                """, vehicleId);
+                """, vehicleId, customerId);
         jdbc.update("""
                 INSERT INTO PhieuSuaChua (MaTiepNhan, NgayLap, NgayBatDau, NgayHoanThanh, TrangThai)
                 SELECT MaTiepNhan, NgayTiepNhan, NgayTiepNhan, NgayTiepNhan, N'HOAN_TAT'

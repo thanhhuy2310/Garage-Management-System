@@ -22,10 +22,10 @@ public class QuotationRepository {
     private final ObjectMapper json;
     public QuotationRepository(JdbcTemplate jdbc, ObjectMapper json) { this.jdbc=jdbc; this.json=json; }
     private static final String SELECT = """
-        SELECT b.*,x.MaXe,x.BienSo,x.HangXe,x.DongXe,x.NamSanXuat,x.SoKm,k.MaKhachHang,k.HoTen
+        SELECT b.*,x.MaXe,x.BienSo,x.HangXe,x.DongXe,x.NamSanXuat,x.SoKm,t.MaKhachHangTiepNhan AS MaKhachHang,k.HoTen
         FROM BaoGia b JOIN PhieuSuaChua p ON p.MaPhieuSuaChua=b.MaPhieuSuaChua
         JOIN PhieuTiepNhan t ON t.MaTiepNhan=p.MaTiepNhan JOIN Xe x ON x.MaXe=t.MaXe
-        JOIN KhachHang k ON k.MaKhachHang=x.MaKhachHang
+        JOIN KhachHang k ON k.MaKhachHang=COALESCE(t.MaKhachHangTiepNhan,x.MaKhachHang)
         """;
     private LocalDateTime time(ResultSet r,String column) throws SQLException {
         var value=r.getTimestamp(column); return value==null?null:value.toLocalDateTime();
@@ -41,7 +41,7 @@ public class QuotationRepository {
     }
     public List<View> list(Integer owner) {
         return owner==null?jdbc.query(SELECT+" ORDER BY b.MaBaoGia DESC",this::map):
-            jdbc.query(SELECT+" WHERE k.MaKhachHang=? AND b.TrangThai<>N'NHAP' ORDER BY b.MaBaoGia DESC",this::map,owner);
+            jdbc.query(SELECT+" WHERE t.MaKhachHangTiepNhan=? AND b.TrangThai<>N'NHAP' ORDER BY b.MaBaoGia DESC",this::map,owner);
     }
     public View get(int id) {
         return jdbc.query(SELECT+" WHERE b.MaBaoGia=?",this::map,id).stream().findFirst()

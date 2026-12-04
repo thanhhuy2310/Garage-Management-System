@@ -73,7 +73,7 @@ export default function AssignmentForm({
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead><tr><th className="text-left">Kỹ thuật viên</th><th>Trạng thái</th><th>Nhận thêm việc</th><th>Ca làm</th><th>Xe / giới hạn</th><th>Việc còn lại</th><th>Xong hôm nay</th></tr></thead>
           <tbody>{query.data.map(t=><tr key={t.id} className="border-t border-border">
-            <td className="py-2">{t.fullName}</td><td className={t.activeVehicles > 0 ? "text-warning" : "text-success"}>{t.activeVehicles > 0 ? "Đang bận" : "Đang rảnh"}</td>
+            <td className="py-2">{t.fullName}</td><td className={t.shiftStatus !== "Trong ca" ? "text-muted-foreground" : t.activeVehicles > 0 ? "text-warning" : "text-success"}>{t.shiftStatus !== "Trong ca" ? t.shiftStatus : t.activeVehicles > 0 ? "Đang bận" : "Đang rảnh"}</td>
             <td className={t.assignable && !assignments.some(a=>a.technician.id===t.id) ? "text-success" : "text-muted-foreground"}>{assignments.some(a=>a.technician.id===t.id) ? "Đã phân công" : t.assignable ? "Có thể nhận" : "Không thể nhận"}</td>
             <td>{t.shiftStatus}<br/>{t.shifts.map(s=>`${s.name} ${s.start.slice(0,5)}–${s.end.slice(0,5)}`).join(', ')}</td>
             <td>{t.activeVehicles} / {t.vehicleLimit}</td><td>{t.pendingTasks}</td><td>{t.completedToday}</td>

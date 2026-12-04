@@ -39,3 +39,12 @@ const STATUS_LABELS: Record<string, string> = {
 export function repairStatusLabel(status: string | null) {
   return status ? (STATUS_LABELS[status] ?? status) : "Chưa cập nhật"
 }
+
+// Present known category codes and legacy labels consistently; preserve custom groups.
+export function serviceTypeLabel(type: string | null | undefined) {
+  if (!type?.trim()) return "Chưa phân nhóm"
+  const key = type.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d").toUpperCase().replace(/[\s_]+/g, "_")
+  const labels: Record<string, string> = { BAO_DUONG: "Bảo dưỡng", KIEM_TRA: "Kiểm tra", SUA_CHUA: "Sửa chữa" }
+  return labels[key] ?? type
+}

@@ -25,7 +25,7 @@ class RepairOrderControllerTest extends ApiTestSupport {
                     BienSo VARCHAR(20), HangXe NVARCHAR(100), DongXe NVARCHAR(100))
                 """);
         jdbc.execute("""
-                CREATE TABLE IF NOT EXISTS PhieuTiepNhan (MaTiepNhan INT PRIMARY KEY, MaXe INT,
+                CREATE TABLE IF NOT EXISTS PhieuTiepNhan (MaTiepNhan INT PRIMARY KEY, MaXe INT, MaKhachHangTiepNhan INT,
                     YeuCauKhachHang NVARCHAR(1000), TinhTrangBanDau NVARCHAR(1000))
                 """);
         jdbc.execute("""

@@ -3,6 +3,7 @@ import { errorMessage } from "../../api/client"
 import { garageApi } from "../../api/garage"
 import type { GarageService } from "../../types/garage"
 import { Button, Input, Textarea } from "../ui"
+import { serviceTypeLabel } from "../../utils/garageFormat"
 
 export default function ServiceForm({
   service,
@@ -17,7 +18,7 @@ export default function ServiceForm({
 }) {
   const [active, setActive] = useState(service?.active ?? true)
   const [name, setName] = useState(service?.name ?? "")
-  const [type, setType] = useState(service?.type ?? "")
+  const [type, setType] = useState(service?.type ? serviceTypeLabel(service.type) : "")
   const [price, setPrice] = useState(service?.unitPrice.toString() ?? "")
   const [description, setDescription] = useState(service?.description ?? "")
   const [error, setError] = useState("")
@@ -46,7 +47,7 @@ export default function ServiceForm({
       const request = {
         active,
         name: name.trim(),
-        type: type.trim() || null,
+        type: service?.type && type.trim() === serviceTypeLabel(service.type) ? service.type : type.trim() || null,
         unitPrice: Number(price),
         description: description.trim() || null,
       }

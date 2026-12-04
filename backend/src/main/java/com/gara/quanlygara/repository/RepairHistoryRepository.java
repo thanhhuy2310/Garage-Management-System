@@ -35,7 +35,7 @@ public interface RepairHistoryRepository extends Repository<Vehicle, Integer> {
             FROM PhieuSuaChua ps
             JOIN PhieuTiepNhan tn ON tn.MaTiepNhan = ps.MaTiepNhan
             JOIN Xe xe ON xe.MaXe = tn.MaXe
-            WHERE xe.MaKhachHang = :customerId
+            WHERE tn.MaKhachHangTiepNhan = :customerId
               AND ps.TrangThai = N'HOAN_TAT'
               AND (:vehicleId = 0 OR xe.MaXe = :vehicleId)
               AND (:repairOrderId = 0 OR ps.MaPhieuSuaChua = :repairOrderId)
@@ -54,7 +54,7 @@ public interface RepairHistoryRepository extends Repository<Vehicle, Integer> {
             FROM PhieuSuaChua ps
             JOIN PhieuTiepNhan tn ON tn.MaTiepNhan = ps.MaTiepNhan
             JOIN Xe xe ON xe.MaXe = tn.MaXe
-            WHERE xe.MaKhachHang = :customerId
+            WHERE tn.MaKhachHangTiepNhan = :customerId
               AND ps.TrangThai = N'HOAN_TAT'
               AND (:vehicleId = 0 OR xe.MaXe = :vehicleId)
             """, nativeQuery = true)
@@ -65,7 +65,7 @@ public interface RepairHistoryRepository extends Repository<Vehicle, Integer> {
             FROM Xe xe
             JOIN PhieuTiepNhan tn ON tn.MaXe = xe.MaXe
             JOIN PhieuSuaChua ps ON ps.MaTiepNhan = tn.MaTiepNhan AND ps.TrangThai = N'HOAN_TAT'
-            WHERE xe.MaKhachHang = :customerId
+            WHERE tn.MaKhachHangTiepNhan = :customerId
             GROUP BY xe.MaXe, xe.BienSo, xe.HangXe, xe.DongXe
             ORDER BY xe.BienSo, xe.MaXe
             """, nativeQuery = true)
@@ -91,6 +91,6 @@ public interface RepairHistoryRepository extends Repository<Vehicle, Integer> {
             """, nativeQuery = true)
     List<Object[]> findPartLines(@Param("orderIds") Collection<Integer> orderIds);
 
-    @Query(value = "SELECT COUNT(1) FROM Xe WHERE MaXe = :vehicleId AND MaKhachHang = :customerId", nativeQuery = true)
+    @Query(value = "SELECT COUNT(1) FROM Xe x WHERE x.MaXe = :vehicleId AND (x.MaKhachHang = :customerId OR EXISTS (SELECT 1 FROM PhieuTiepNhan t JOIN PhieuSuaChua p ON p.MaTiepNhan=t.MaTiepNhan WHERE t.MaXe=x.MaXe AND t.MaKhachHangTiepNhan=:customerId AND p.TrangThai=N'HOAN_TAT'))", nativeQuery = true)
     long countOwnedVehicle(@Param("vehicleId") Integer vehicleId, @Param("customerId") Integer customerId);
 }

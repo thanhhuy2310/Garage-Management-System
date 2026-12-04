@@ -1,4 +1,4 @@
-import {formatMoney as formatCurrency} from "../utils/garageFormat";
+import {formatMoney as formatCurrency,serviceTypeLabel} from "../utils/garageFormat";
 import {usePublicCatalog} from "../components/PublicCatalogProvider";
 import { useMemo, useState } from "react";
 import PublicFooter from "../components/PublicFooter";
@@ -17,14 +17,14 @@ export default function PublicServicesPage({ onNavigate, onLogin, onBook, accoun
   const [search, setSearch] = useState("");
 
   const categories = useMemo(
-    () => ["Tất cả", ...Array.from(new Set(dichVu.map((service) => service.LoaiDichVu).filter(Boolean))) as string[]],
+    () => ["Tất cả", ...Array.from(new Set(dichVu.map((service) => serviceTypeLabel(service.LoaiDichVu)))) as string[]],
     [dichVu],
   );
 
   const keyword = search.trim().toLowerCase();
   const filtered = dichVu.filter(
     (service) =>
-      (category === "Tất cả" || service.LoaiDichVu === category) &&
+      (category === "Tất cả" || serviceTypeLabel(service.LoaiDichVu) === category) &&
       (!keyword || service.TenDichVu.toLowerCase().includes(keyword)),
   );
 
@@ -86,7 +86,7 @@ export default function PublicServicesPage({ onNavigate, onLogin, onBook, accoun
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full bg-primary-soft px-2 py-1 text-xs font-medium text-primary">
-                      {service.LoaiDichVu || "Chưa phân loại"}
+                      {serviceTypeLabel(service.LoaiDichVu)}
                     </span>
                     <span className="mono text-xs text-slate-400">{service.MaDichVu}</span>
                   </div>

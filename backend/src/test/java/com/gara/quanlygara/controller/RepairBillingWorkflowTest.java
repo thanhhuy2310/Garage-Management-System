@@ -21,7 +21,7 @@ class RepairBillingWorkflowTest extends ApiTestSupport {
     @BeforeEach
     void prepare() {
         jdbc.execute("CREATE TABLE IF NOT EXISTS Xe (MaXe INT PRIMARY KEY, MaKhachHang INT, BienSo VARCHAR(20), HangXe NVARCHAR(100), DongXe NVARCHAR(100))");
-        jdbc.execute("CREATE TABLE IF NOT EXISTS PhieuTiepNhan (MaTiepNhan INT PRIMARY KEY, MaXe INT, YeuCauKhachHang NVARCHAR(1000), TinhTrangBanDau NVARCHAR(1000))");
+        jdbc.execute("CREATE TABLE IF NOT EXISTS PhieuTiepNhan (MaTiepNhan INT PRIMARY KEY, MaXe INT, MaKhachHangTiepNhan INT, YeuCauKhachHang NVARCHAR(1000), TinhTrangBanDau NVARCHAR(1000))");
         jdbc.execute("CREATE TABLE IF NOT EXISTS ChiTietDichVu (MaPhieuSuaChua INT, MaDichVu INT, SoLuong INT, DonGia DECIMAL(18,2), TrangThai NVARCHAR(50))");
         jdbc.execute("CREATE TABLE IF NOT EXISTS Kho (MaKho INT PRIMARY KEY, TenKho NVARCHAR(150), DiaChi NVARCHAR(255))");
         jdbc.execute("CREATE TABLE IF NOT EXISTS PhuTung (MaPhuTung INT PRIMARY KEY, MaKho INT, TenPhuTung NVARCHAR(150), HangSanXuat NVARCHAR(100), DonGia DECIMAL(18,2), SoLuongTon INT, MucTonToiThieu INT)");
@@ -40,7 +40,7 @@ class RepairBillingWorkflowTest extends ApiTestSupport {
 
         jdbc.update("INSERT INTO KhachHang (MaKhachHang,HoTen,SoDienThoai,TrangThai) VALUES (9201,'Khach A','0920000001',1),(9202,'Khach B','0920000002',1)");
         jdbc.update("INSERT INTO Xe (MaXe, MakhachHang, BienSo, HangXe, DongXe) VALUES (9201,9201,'51A-92001','Toyota','Vios'),(9202,9202,'51A-92002','Honda','City')");
-        jdbc.update("INSERT INTO PhieuTiepNhan (MaTiepNhan, MaXe, YeuCauKhachHang, TinhTrangBanDau) VALUES (9201,9201,'Kiem tra phanh','Phanh keu'),(9202,9202,NULL,NULL),(9203,9201,NULL,NULL)");
+        jdbc.update("INSERT INTO PhieuTiepNhan (MaTiepNhan, MaXe, MaKhachHangTiepNhan, YeuCauKhachHang, TinhTrangBanDau) VALUES (9201,9201,9201,'Kiem tra phanh','Phanh keu'),(9202,9202,9202,NULL,NULL),(9203,9201,9201,NULL,NULL)");
         jdbc.update("INSERT INTO PhieuSuaChua (MaPhieuSuaChua,MaTiepNhan,NgayLap,TrangThai) VALUES (9201,9201,'2026-10-06 08:00:00','MOI_TAO'),(9202,9202,'2026-10-06 08:00:00','HOAN_TAT')");
         jdbc.update("INSERT INTO DichVu (MaDichVu,TendichVu,DonGia) VALUES (9201,'Phanh',999999),(9202,'Dau',100000)");
         jdbc.update("INSERT INTO ChiTietDichVu (MaPhieuSuaChua, MaDichVu, SoLuong, DonGia, TrangThai) VALUES (9201,9201,2,200000,'CHO_SUA'),(9202,9201,1,100000,'HOAN_TAT')");

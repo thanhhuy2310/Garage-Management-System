@@ -58,7 +58,7 @@ public class RepairWorkflowService {
         return jdbc.queryForList("""
                 SELECT t.MaTiepNhan AS id, x.BienSo AS licensePlate, k.HoTen AS customerName
                 FROM PhieuTiepNhan t JOIN Xe x ON x.MaXe = t.MaXe
-                JOIN KhachHang k ON k.MaKhachHang = x.MaKhachHang
+                JOIN KhachHang k ON k.MaKhachHang = COALESCE(t.MaKhachHangTiepNhan,x.MaKhachHang)
                 WHERE NOT EXISTS (SELECT 1 FROM PhieuSuaChua p WHERE p.MaTiepNhan = t.MaTiepNhan)
                 ORDER BY t.MaTiepNhan DESC
                 """);
