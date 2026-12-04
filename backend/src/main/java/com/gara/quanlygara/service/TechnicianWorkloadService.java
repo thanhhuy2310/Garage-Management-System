@@ -31,9 +31,20 @@ public class TechnicianWorkloadService {
           EXISTS (SELECT 1 FROM ChiTietDichVu d WHERE d.MaPhieuSuaChua=r.MaPhieuSuaChua
                   AND COALESCE(d.TrangThai,'CHO_SUA') NOT IN ('HOAN_TAT','HUY','DA_HUY')))
         """;
+    // Repair only known legacy seed labels on read. Keep custom names and shift IDs intact.
+    static String displayShiftName(String name) {
+        if (name == null) return null;
+        return switch (name) {
+            case "Ca sÃ¡ng" -> "Ca sáng";
+            case "Ca chiá»\u0081u", "Ca chiá»�u", "Ca chiá» u", "Ca chiá»u" -> "Ca chiều";
+            case "Ca tá»‘i", "Ca tá»\u0091i", "Ca tá»�i" -> "Ca tối";
+            default -> name;
+        };
+    }
+
     public List<Shift> shifts() {
         return jdbc.query("SELECT Id,TenCa,BatDau,KetThuc FROM CaLamKyThuatVien ORDER BY BatDau,Id",
-                (rs,n)->new Shift(rs.getInt(1),rs.getString(2),rs.getTime(3).toLocalTime(),rs.getTime(4).toLocalTime()));
+                (rs,n)->new Shift(rs.getInt(1),displayShiftName(rs.getString(2)),rs.getTime(3).toLocalTime(),rs.getTime(4).toLocalTime()));
     }
     @Transactional
     public void saveShift(Integer id, ShiftRequest request) {
@@ -68,13 +79,13 @@ public class TechnicianWorkloadService {
     public List<Shift> personalSchedule(int id, LocalDate date) {
         if (!technicians.existsById(id)) throw new ResourceNotFoundException("Không tìm thấy kỹ thuật viên.");
         return jdbc.query("SELECT c.Id,c.TenCa,c.BatDau,c.KetThuc FROM LichLamKyThuatVien l JOIN CaLamKyThuatVien c ON c.Id=l.MaCa WHERE l.MaKyThuatVien=? AND l.Ngay=? ORDER BY c.BatDau,c.Id",
-                (rs,n)->new Shift(rs.getInt(1),rs.getString(2),rs.getTime(3).toLocalTime(),rs.getTime(4).toLocalTime()),id,date);
+                (rs,n)->new Shift(rs.getInt(1),displayShiftName(rs.getString(2)),rs.getTime(3).toLocalTime(),rs.getTime(4).toLocalTime()),id,date);
     }
 
     private Workload load(int id, String name, LocalDate date) {
         var now=LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         var shifts=jdbc.query("SELECT c.Id,c.TenCa,c.BatDau,c.KetThuc FROM LichLamKyThuatVien l JOIN CaLamKyThuatVien c ON c.Id=l.MaCa WHERE l.MaKyThuatVien=? AND l.Ngay=? ORDER BY c.BatDau",
-                (rs,n)->new Shift(rs.getInt(1),rs.getString(2),rs.getTime(3).toLocalTime(),rs.getTime(4).toLocalTime()),id,date);
+                (rs,n)->new Shift(rs.getInt(1),displayShiftName(rs.getString(2)),rs.getTime(3).toLocalTime(),rs.getTime(4).toLocalTime()),id,date);
         boolean onShift=date.equals(now.toLocalDate()) && shifts.stream().anyMatch(s->!now.toLocalTime().isBefore(s.start()) && now.toLocalTime().isBefore(s.end()));
         int limit=jdbc.queryForObject("SELECT GioiHanXe FROM KyThuatVien WHERE MaNhanVien=?",Integer.class,id);
         int active=activeVehicles(id);
