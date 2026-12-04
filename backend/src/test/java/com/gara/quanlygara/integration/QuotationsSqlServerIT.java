@@ -140,6 +140,18 @@ class QuotationsSqlServerIT {
         assertEquals(1,count("SELECT COUNT(*) FROM ThongBao WHERE MaPhieuSuaChua=? AND LoaiThongBao=N'BAO_GIA'",order));
         assertEquals(10,count("SELECT SoLuongTon FROM PhuTung WHERE MaPhuTung=?",part));
     }
+    @Test void vehicleTransferDoesNotGrantNewOwnerQuoteOrProgressAccess() throws Exception {
+        int quote=create(); send(quote,0);
+        jdbc.update("UPDATE Xe SET MaKhachHang=? WHERE MaXe=?",customers.get(1),vehicle);
+        call(get("/api/quotations/"+quote),owner,"CUSTOMER",null).andExpect(status().isOk());
+        call(get("/api/quotations/"+quote),other,"CUSTOMER",null).andExpect(status().isNotFound());
+        call(get("/api/quotations/"+quote+"/history"),other,"CUSTOMER",null).andExpect(status().isNotFound());
+        call(get("/api/quotations"),other,"CUSTOMER",null).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(0));
+        call(post("/api/quotations/"+quote+"/decision"),other,"CUSTOMER",Map.of("version",1,"accepted",true)).andExpect(status().isNotFound());
+        call(get("/api/customer/repairs"),other,"CUSTOMER",null).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(0));
+        call(get("/api/customer/repairs"),owner,"CUSTOMER",null).andExpect(status().isOk()).andExpect(jsonPath("$.data[0].order.id").value(order));
+        decide(quote,1,true);
+    }
     @Test void rejectionRevisionSnapshotsAndStaleDecision()throws Exception {
         int id=create();send(id,0);decide(id,1,false);
         String snapshot=jdbc.queryForObject("SELECT NoiDung FROM LichSuBaoGia WHERE MaBaoGia=? AND PhienBan=2",String.class,id);
