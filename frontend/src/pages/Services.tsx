@@ -8,19 +8,7 @@ import ServiceForm from "../components/services/ServiceForm"
 import { Button, Card, Icons, Modal, SearchBox, Select } from "../components/ui"
 import { useGarageQuery } from "../hooks/useGarageQuery"
 import type { GarageService } from "../types/garage"
-import { formatMoney } from "../utils/garageFormat"
-
-function serviceTypeLabel(type: string | null) {
-  if (!type?.trim()) return "Chưa phân nhóm"
-  const key = type.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[đĐ]/g, "d").toUpperCase().replace(/[\s_]+/g, "_")
-  const labels: Record<string, string> = {
-    BAO_DUONG: "Bảo dưỡng",
-    KIEM_TRA: "Kiểm tra",
-    SUA_CHUA: "Sửa chữa",
-  }
-  return labels[key] ?? type
-}
+import { formatMoney, serviceTypeLabel } from "../utils/garageFormat"
 
 export default function Services() {
   const canManage = readSession()?.account.role === "MANAGER"
