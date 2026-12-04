@@ -46,9 +46,33 @@ public class TechnicianWorkloadService {
         return jdbc.query("SELECT Id,TenCa,BatDau,KetThuc FROM CaLamKyThuatVien ORDER BY BatDau,Id",
                 (rs,n)->new Shift(rs.getInt(1),displayShiftName(rs.getString(2)),rs.getTime(3).toLocalTime(),rs.getTime(4).toLocalTime()));
     }
+    // Serialize changes to shift definitions and schedules. The SQL Server lock
+    // is held until the surrounding transaction ends; H2 is used by local tests.
+    private void lockShiftDefinitions() {
+        boolean sqlServer = Boolean.TRUE.equals(jdbc.execute(
+                (org.springframework.jdbc.core.ConnectionCallback<Boolean>) connection ->
+                        "Microsoft SQL Server".equals(connection.getMetaData().getDatabaseProductName())));
+        jdbc.queryForList(sqlServer
+                ? "SELECT Id FROM CaLamKyThuatVien WITH (UPDLOCK,HOLDLOCK) ORDER BY Id"
+                : "SELECT Id FROM CaLamKyThuatVien ORDER BY Id FOR UPDATE", Integer.class);
+    }
+
     @Transactional
     public void saveShift(Integer id, ShiftRequest request) {
         if (!request.start().isBefore(request.end())) throw new ConflictException("Giờ kết thúc phải sau giờ bắt đầu.");
+        lockShiftDefinitions();
+        if (id != null) {
+            if (jdbc.queryForObject("SELECT COUNT(*) FROM CaLamKyThuatVien WHERE Id=?", Integer.class, id)==0)
+                throw new ResourceNotFoundException("Không tìm thấy ca làm.");
+            int conflicts = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM LichLamKyThuatVien a
+                JOIN LichLamKyThuatVien b ON a.MaKyThuatVien=b.MaKyThuatVien AND a.Ngay=b.Ngay AND a.MaCa<>b.MaCa
+                JOIN CaLamKyThuatVien c ON c.Id=b.MaCa
+                WHERE a.MaCa=? AND c.BatDau<? AND c.KetThuc>?
+                """, Integer.class, id, request.end(), request.start());
+            if (conflicts > 0) throw new ConflictException(
+                    "Giờ ca mới trùng với ca đã xếp cho kỹ thuật viên. Vui lòng điều chỉnh lịch trước.");
+        }
         if (id == null) jdbc.update("INSERT INTO CaLamKyThuatVien(TenCa,BatDau,KetThuc) VALUES (?,?,?)",
                 request.name().trim(),request.start(),request.end());
         else if (jdbc.update("UPDATE CaLamKyThuatVien SET TenCa=?,BatDau=?,KetThuc=? WHERE Id=?",
@@ -57,6 +81,7 @@ public class TechnicianWorkloadService {
     @Transactional
     public void saveSchedule(int id, ScheduleRequest request) {
         technicians.findForUpdate(id).orElseThrow(()->new ResourceNotFoundException("Không tìm thấy kỹ thuật viên."));
+        lockShiftDefinitions();
         var selected = shifts().stream().filter(s->request.shiftIds().contains(s.id())).toList();
         if (selected.size()!=new HashSet<>(request.shiftIds()).size()) throw new ConflictException("Ca làm không tồn tại.");
         for (int i=1;i<selected.size();i++) if (selected.get(i).start().isBefore(selected.get(i-1).end()))
