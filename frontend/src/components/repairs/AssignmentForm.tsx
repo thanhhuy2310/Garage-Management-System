@@ -5,7 +5,6 @@ import { useGarageQuery } from "../../hooks/useGarageQuery"
 import type { TechnicianAssignment } from "../../types/garage"
 import { QueryState } from "../garage/QueryState"
 import { Button, Select, Textarea } from "../ui"
-import TechnicianSchedule from './TechnicianSchedule'
 
 export default function AssignmentForm({
   orderId,
@@ -69,14 +68,17 @@ export default function AssignmentForm({
         onRetry={query.reload}
       />
       {query.data && <>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Tình trạng kỹ thuật viên hiện tại</h3><Button type="button" variant="outline" size="sm" disabled={saving || query.loading} onClick={query.reload}>Làm mới</Button></div>
+        <p className="text-sm text-muted-foreground">Chỉ kỹ thuật viên đang trong ca và chưa đạt giới hạn xe mới được chọn. Người đang bận vẫn có thể nhận thêm nếu còn sức chứa.</p>
         <div className="overflow-x-auto"><table className="w-full text-sm">
-          <thead><tr><th className="text-left">Kỹ thuật viên</th><th>Trạng thái</th><th>Ca làm</th><th>Xe / giới hạn</th><th>Việc còn lại</th><th>Xong hôm nay</th></tr></thead>
+          <thead><tr><th className="text-left">Kỹ thuật viên</th><th>Trạng thái</th><th>Nhận thêm việc</th><th>Ca làm</th><th>Xe / giới hạn</th><th>Việc còn lại</th><th>Xong hôm nay</th></tr></thead>
           <tbody>{query.data.map(t=><tr key={t.id} className="border-t border-border">
-            <td className="py-2">{t.fullName}</td><td>{t.status}</td>
+            <td className="py-2">{t.fullName}</td><td className={t.activeVehicles > 0 ? "text-warning" : "text-success"}>{t.activeVehicles > 0 ? "Đang bận" : "Đang rảnh"}</td>
+            <td className={t.assignable && !assignments.some(a=>a.technician.id===t.id) ? "text-success" : "text-muted-foreground"}>{assignments.some(a=>a.technician.id===t.id) ? "Đã phân công" : t.assignable ? "Có thể nhận" : "Không thể nhận"}</td>
             <td>{t.shiftStatus}<br/>{t.shifts.map(s=>`${s.name} ${s.start.slice(0,5)}–${s.end.slice(0,5)}`).join(', ')}</td>
             <td>{t.activeVehicles} / {t.vehicleLimit}</td><td>{t.pendingTasks}</td><td>{t.completedToday}</td>
           </tr>)}</tbody></table></div>
-        <TechnicianSchedule technicians={query.data} onSaved={query.reload} onBusyChange={onBusyChange}/>
+
       </>}
       {!query.loading &&
         !query.error &&
@@ -110,7 +112,7 @@ export default function AssignmentForm({
           </fieldset>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Không còn kỹ thuật viên nào để thêm vào phiếu này.
+            Không có kỹ thuật viên đủ điều kiện nhận thêm việc cho phiếu này. Quản lý có thể xếp ca tại menu Lịch làm việc KTV.
           </p>
         ))}
       {error && (
