@@ -21,6 +21,7 @@ const ALL_NAV_ITEMS = [
   { key: "notifications", label: "Lời nhắn khách hàng", icon: Icons.bell },
   { key: "reports", label: "Báo cáo – Thống kê", icon: Icons.barChart },
   { key: "staff", label: "Nhân viên", icon: Icons.userCheck },
+  { key: "technician-schedule", label: "Lịch làm việc KTV", icon: Icons.calendar },
   { key: "settings", label: "Tài khoản & Phân quyền", icon: Icons.settings },
   { key: "my-schedule", label: "Lịch làm việc của tôi", icon: Icons.calendar },
   { key: "technician", label: "Công việc của tôi", icon: Icons.wrench },

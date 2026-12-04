@@ -26,6 +26,7 @@ const Notifications = lazy(() => import("./pages/Notifications"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Staff = lazy(() => import("./pages/Staff"));
 const Settings = lazy(() => import("./pages/Settings"));
+const TechnicianSchedulePage = lazy(() => import("./pages/TechnicianSchedulePage"));
 const MySchedule = lazy(() => import("./pages/MySchedule"));
 const TechnicianView = lazy(() => import("./pages/TechnicianView"));
 const DesignSystem = lazy(() => import("./pages/DesignSystem"));
@@ -39,7 +40,7 @@ const BASE_ROLE_NAV: Record<Role, AdminPage[]> = {
   receptionist: ["customers", "vehicles", "appointments", "reception", "repair", "quotation", "invoice", "history", "notifications", "insurance"],
   technician: ["technician", "my-schedule", "inventory"],
   warehouse: ["inventory"],
-  manager: ["dashboard", "insurance", "appointments", "reception", "quotation", "staff", "services", "repair", "invoice", "reports", "notifications"],
+  manager: ["dashboard", "insurance", "appointments", "reception", "quotation", "staff", "technician-schedule", "services", "repair", "invoice", "reports", "notifications"],
   admin: ["settings"],
 };
 
@@ -79,6 +80,7 @@ function PageContent({ page }: { page: AdminPage }) {
     case "reports": return <Reports />;
     case "staff": return <Staff />;
     case "settings": return <Settings />;
+    case "technician-schedule": return <TechnicianSchedulePage />;
     case "my-schedule": return <MySchedule />;
     case "technician": return <TechnicianView />;
     case "design-system": return <DesignSystem />;
