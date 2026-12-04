@@ -26,6 +26,17 @@ public class TechnicianController {
         this.workload = workload;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.gara.quanlygara.security.StaffContext staffContext;
+
+    @GetMapping("/me/schedule")
+    @PreAuthorize("hasRole('TECHNICIAN')")
+    public Object mySchedule(Authentication authentication,
+            @org.springframework.web.bind.annotation.RequestParam(required=false) java.time.LocalDate date) {
+        var selected = date == null ? java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")) : date;
+        return ApiResponse.success("Lịch làm việc của tôi.", workload.personalSchedule(staffContext.employeeId(authentication), selected));
+    }
+
     @GetMapping("/workload")
     @PreAuthorize("hasRole('MANAGER')")
     public Object workload(@org.springframework.web.bind.annotation.RequestParam(required=false) java.time.LocalDate date) {

@@ -1,3 +1,6 @@
+import { errorMessage, api, unwrap } from "../api/client"
+import { readSession } from "../api/session"
+import type { ApiResponse } from "../api/types"
 import { useState } from "react"
 import { garageApi } from "../api/garage"
 import { QueryState } from "../components/garage/QueryState"
@@ -8,6 +11,9 @@ import type { GarageService } from "../types/garage"
 import { formatMoney } from "../utils/garageFormat"
 
 export default function Services() {
+  const canManage = readSession()?.account.role === "MANAGER"
+  const [removing, setRemoving] = useState<GarageService | null>(null)
+  const [removeError, setRemoveError] = useState("")
   const query = useGarageQuery(garageApi.allServices)
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState("")
@@ -28,7 +34,7 @@ export default function Services() {
   const filtered = services.filter(
     (service) =>
       (!category || service.type === category) &&
-      `${service.name}{service.active === false && " · Ngừng cung cấp"} ${service.type ?? ""}`
+      `${service.name}${service.active === false ? " · Ngừng cung cấp" : ""} ${service.type ?? ""}`
         .toLocaleLowerCase("vi")
         .includes(keyword),
   )
@@ -62,7 +68,7 @@ export default function Services() {
             Quản lý tên dịch vụ, nhóm và đơn giá tại gara.
           </p>
         </div>
-        <Button icon={Icons.plus} onClick={() => openForm(null)}>
+        <Button disabled={!canManage} icon={Icons.plus} onClick={() => openForm(null)}>
           Thêm dịch vụ
         </Button>
       </div>
@@ -139,7 +145,9 @@ export default function Services() {
                   <span className="font-semibold text-primary">
                     {formatMoney(service.unitPrice)}
                   </span>
+                  {canManage && service.active !== false && <Button variant="danger" icon={Icons.xCircle} onClick={() => { setRemoving(service); setRemoveError("") }}>Ngừng cung cấp</Button>}
                   <Button
+                    disabled={!canManage}
                     variant="outline"
                     icon={Icons.edit}
                     aria-label={`Sửa ${service.name}`}
@@ -158,6 +166,23 @@ export default function Services() {
               : "Chưa có dịch vụ. Thêm dịch vụ đầu tiên để bắt đầu."}
           </Card>
         ))}
+      <Modal open={removing !== null} onClose={() => { if (!saving) setRemoving(null) }} title="Ngừng cung cấp dịch vụ">
+        <p>Ngừng cung cấp {removing?.name}? Phiếu sửa chữa, báo giá và lịch sử vẫn được giữ nguyên.</p>
+        {removeError && <p role="alert" className="text-danger">{removeError}</p>}
+        <div className="mt-4 flex gap-3">
+          <Button disabled={saving} variant="outline" onClick={() => setRemoving(null)}>Hủy</Button>
+          <Button disabled={saving} onClick={async () => {
+            if (!removing || saving) return;
+            setSaving(true); setRemoveError("");
+            try {
+              const updated = unwrap(await api.delete<ApiResponse<GarageService>>(`/api/services/${removing.id}`));
+              query.setData(items => (items ?? []).map(item => item.id === updated.id ? updated : item));
+              setRemoving(null); setSuccess("Đã ngừng cung cấp dịch vụ. Lịch sử được giữ nguyên.");
+            } catch (error) { setRemoveError(errorMessage(error)); }
+            finally { setSaving(false); }
+          }}>{saving ? "Đang xử lý..." : "Xác nhận"}</Button>
+        </div>
+      </Modal>
       <Modal
         open={formOpen}
         onClose={() => {
