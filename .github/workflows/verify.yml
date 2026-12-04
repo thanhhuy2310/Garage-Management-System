@@ -1,0 +1,86 @@
+name: Verify Garage
+
+on:
+  push:
+    branches: [main, integration]
+  pull_request:
+    branches: [main, integration]
+  workflow_dispatch:
+    inputs:
+      verify_sql:
+        description: Run on the dedicated SQL verification runner
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build and run backend tests
+        working-directory: backend
+        run: bash mvnw -B verify
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install, audit, type-check and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+          npx --no-install tsc --noEmit
+          npm run build
+
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.1'
+          cache: true
+      - name: Analyze and test Mobile
+        working-directory: mobile
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub
+
+  sql:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_sql && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, garage-sql-verification]
+    environment: garage-verification
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify real SQL workflows
+        working-directory: backend
+        shell: pwsh
+        env:
+          DB_URL: ${{ secrets.VERIFY_DB_URL }}
+          DB_USERNAME: ${{ secrets.VERIFY_DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.VERIFY_DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.VERIFY_JWT_SECRET }}
+          RUN_SQLSERVER_IT: 'true'
+        run: |
+          if ($env:DB_URL -notmatch '(?i);databaseName=QuanLyGaraOTo_Verify_\d{8}(;|$)') { throw 'Expected an isolated SQL Server verification database.' }
+          ./mvnw.cmd -B '-Dtest=AppointmentsSqlServerIT,QuotationsSqlServerIT,ReceptionsSqlServerIT,RepairBillingSqlServerIT,InsuranceWorkflowSqlServerIT,CustomerFinanceSqlServerIT,ReportSqlServerIT,NotificationsSqlServerIT,RepairHistorySqlServerIT' test

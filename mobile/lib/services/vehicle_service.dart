@@ -1,5 +1,4 @@
 import 'customer_api.dart';
-export '../demo/vehicle_demo.dart';
 import '../models/vehicle.dart';
 
 abstract interface class VehicleService {

@@ -30,6 +30,7 @@ $steps=[ordered]@{
     'migrations/V016__technician_schedule.sql'="COL_LENGTH('dbo.KyThuatVien','GioiHanXe') IS NOT NULL AND OBJECT_ID('dbo.LichLamKyThuatVien') IS NOT NULL"
     'migrations/V017__confirmed_stock_issue_and_return.sql'="COL_LENGTH('dbo.ChiTietPhieuXuat','DaNhapTra') IS NOT NULL AND OBJECT_DEFINITION(OBJECT_ID('dbo.sp_XacNhanSuDungPhuTung')) LIKE '%THROW 50019%'"
     'migrations/V018__reception_financial_owner.sql'="COL_LENGTH('dbo.PhieuTiepNhan','MaKhachHangTiepNhan') IS NOT NULL AND INDEXPROPERTY(OBJECT_ID('dbo.PhieuTiepNhan'),'IX_TiepNhan_Khach_Xe','IndexId') IS NOT NULL"
+    'migrations/V019__two_technician_shifts.sql'="COL_LENGTH('dbo.CaLamKyThuatVien','IsActive') IS NOT NULL AND OBJECT_ID('dbo.TRG_CaLam_MaxTwoActive') IS NOT NULL AND (SELECT COUNT(*) FROM dbo.CaLamKyThuatVien WHERE IsActive=1)=2"
 }
 $ids=@($steps.Keys); $end=$ids.Count-1; $baseline=-1
 if($Through){$end=$ids.IndexOf($Through); if($end -lt 0){throw 'Unknown Through migration'}}

@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:garage_customer_mobile/models/quotation.dart';
-import 'package:garage_customer_mobile/services/notification_service.dart';
-import 'package:garage_customer_mobile/services/quotation_service.dart';
+import 'support/service_fakes.dart';
 
 void main() {
   test('customer can confirm a pending quotation', () async {

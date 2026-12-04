@@ -9,7 +9,7 @@ Các màn hình hiện có gồm đăng nhập, xe của tôi, đặt lịch, l�
 Khởi động Android Emulator rồi chạy:
 
 ```powershell
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter run
 ```
 
@@ -30,12 +30,11 @@ flutter analyze
 flutter test
 ```
 
-<!-- TV3-TUAN9-AUDIT:backend-status BEGIN -->
 Trạng thái kết nối backend:
 
-- **Đăng nhập** gọi API backend (`/api/auth`).
-- **Lịch sử sửa chữa, bảo dưỡng** gọi API backend thật (`GET /api/customers/me/history`): phân trang ("Tải thêm"), lọc theo xe, màn chi tiết gọi `GET /api/customers/me/history/{repairOrderId}`. Địa chỉ backend lấy từ `API_BASE_URL` (mặc định `http://10.0.2.2:8080/api` cho Android Emulator; điện thoại thật dùng `--dart-define=API_BASE_URL=http://<IP máy tính>:8080/api`).
-- **Các màn hình còn lại** hiện vẫn dùng dữ liệu mẫu hoặc dữ liệu lưu trong ứng dụng, chưa đồng bộ với database, trừ khi được ghi rõ ở trên là đã tích hợp.
-<!-- TV3-TUAN9-AUDIT:backend-status END -->
+- Production app khởi tạo `ApiAuthService`, `ApiHomeService`, `ApiVehicleService`, `ApiAppointmentService`, `ApiQuotationService`, `ApiRepairService`, `ApiNotificationService`, `ApiProfileService` và `ApiHistoryService`.
+- Đăng nhập, hồ sơ, xe, lịch hẹn, báo giá, tiến độ, lịch sử, hóa đơn, thống kê, thông báo và đổi/quên mật khẩu đều gọi API thật bằng JWT của phiên hiện tại.
+- Các fake service chỉ nằm trong `test/support`; không có fallback sang dữ liệu giả khi API lỗi hoặc mất phiên.
+- Địa chỉ backend lấy từ `API_BASE_URL`, mặc định `http://10.0.2.2:8080/api` cho Android Emulator.
 
 Xem hướng dẫn chạy toàn bộ project tại [`../README.md`](../README.md).

@@ -14,10 +14,6 @@ export default function TechnicianSchedule({technicians,onSaved,onBusyChange}:{t
   const [limit,setLimit]=useState(2)
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState('')
-  const [shiftId,setShiftId]=useState('')
-  const [name,setName]=useState('')
-  const [start,setStart]=useState('')
-  const [end,setEnd]=useState('')
   const [loadingSchedule,setLoadingSchedule]=useState(false)
   const [scheduleError,setScheduleError]=useState(false)
   useEffect(()=>{
@@ -38,22 +34,26 @@ export default function TechnicianSchedule({technicians,onSaved,onBusyChange}:{t
     catch(e) { setMessage(errorMessage(e,'Không lưu được lịch làm việc.')) }
     finally {setBusy(false);onBusyChange(false)}
   }
-  return <details className="rounded border border-border p-3"><summary className="cursor-pointer font-medium">Quản lý ca làm và lịch nghỉ</summary>
+  function toggleShift(shiftId:number, checked:boolean) {
+    setSelected(current=>checked
+      ? current.length < 2 ? [...current,shiftId] : current
+      : current.filter(value=>value!==shiftId))
+  }
+  return <details className="rounded-xl border border-border bg-surface p-4 shadow-sm"><summary className="min-h-11 cursor-pointer py-2 font-semibold">Phân công ca làm và lịch nghỉ</summary>
     <QueryState loading={shifts.loading} error={shifts.error} onRetry={shifts.reload}/>
     <fieldset disabled={busy} className="mt-3 space-y-3">
       <Select label="Kỹ thuật viên cần xếp lịch" value={id} onChange={e=>{setId(e.target.value);const t=technicians.find(t=>t.id===Number(e.target.value));setLimit(t?.vehicleLimit??2);setSelected(t?.shifts.map(s=>s.id)??[])}} options={[{value:'',label:'Chọn kỹ thuật viên'},...technicians.map(t=>({value:String(t.id),label:t.fullName}))]}/>
       <Input label="Ngày làm việc" type="date" value={date} onChange={e=>{setDate(e.target.value);setSelected([])}}/>
       <Input label="Giới hạn xe đồng thời" type="number" min={1} max={100} value={limit} onChange={e=>setLimit(Number(e.target.value))}/>
-      <p className="text-sm">Chọn ca cho ngày này. Không chọn ca nào nghĩa là nghỉ.</p>
-      {shifts.data?.map(s=><label key={s.id} className="flex gap-2"><input type="checkbox" checked={selected.includes(s.id)} onChange={e=>setSelected(e.target.checked?[...selected,s.id]:selected.filter(x=>x!==s.id))}/>{s.name} ({s.start.slice(0,5)}–{s.end.slice(0,5)})</label>)}
+      <div className="space-y-2" aria-label="Hai ca làm việc hiện hành">
+        <div><h3 className="font-medium">Ca làm trong ngày</h3><p className="text-sm text-muted-foreground">Có thể chọn cả hai ca. Bỏ chọn toàn bộ để ghi nhận ngày nghỉ.</p></div>
+        {shifts.data?.map(s=><label key={s.id} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 hover:bg-muted/40">
+          <input type="checkbox" className="size-5 accent-primary" checked={selected.includes(s.id)} disabled={!selected.includes(s.id)&&selected.length>=2} onChange={e=>toggleShift(s.id,e.target.checked)}/>
+          <span className="min-w-0 flex-1"><span className="block font-medium">{s.name}</span><span className="block text-sm text-muted-foreground">{s.start.slice(0,5)} – {s.end.slice(0,5)}</span></span>
+          {selected.includes(s.id)&&<span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">Đã xếp</span>}
+        </label>)}
+      </div>
       <Button type="button" disabled={loadingSchedule||scheduleError||!id||!date||!Number.isInteger(limit)||limit<1||limit>100||!!shifts.error||shifts.loading} onClick={()=>save(()=>garageApi.saveTechnicianSchedule(Number(id),{date,shiftIds:selected,vehicleLimit:limit}))}>{loadingSchedule?'Đang tải lịch…':'Lưu lịch ngày đã chọn'}</Button>
-      <details><summary className="cursor-pointer">Cấu hình giờ ca làm</summary><div className="mt-3 space-y-3">
-        <Select label="Ca làm" value={shiftId} options={[{value:'',label:'Tạo ca mới'},...(shifts.data??[]).map(s=>({value:String(s.id),label:s.name}))]} onChange={e=>{setShiftId(e.target.value);const s=shifts.data?.find(s=>s.id===Number(e.target.value));setName(s?.name??'');setStart(s?.start??'');setEnd(s?.end??'')}}/>
-        <Input label="Tên ca" value={name} maxLength={100} onChange={e=>setName(e.target.value)}/>
-        <Input label="Bắt đầu" type="time" value={start} onChange={e=>setStart(e.target.value)}/>
-        <Input label="Kết thúc" type="time" value={end} onChange={e=>setEnd(e.target.value)}/>
-        <Button type="button" disabled={!name.trim()||!start||!end||start>=end} onClick={()=>save(()=>garageApi.saveTechnicianShift(shiftId?Number(shiftId):null,{name:name.trim(),start,end}))}>Lưu ca làm</Button>
-      </div></details>
-    </fieldset><p role="status" className="mt-2 text-sm">{message}</p>
+    </fieldset><p role="status" aria-live="polite" className="mt-2 text-sm">{message}</p>
   </details>
 }

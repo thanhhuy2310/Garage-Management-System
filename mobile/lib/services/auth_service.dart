@@ -102,27 +102,3 @@ class ApiAuthService implements AuthService {
     }
   }
 }
-
-class MockAuthService implements AuthService {
-  const MockAuthService();
-
-  @override
-  Future<UserSession> login({
-    required String username,
-    required String password,
-  }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    if (username.trim().isEmpty || password.isEmpty) {
-      throw const AuthException('Vui lòng nhập tên đăng nhập và mật khẩu.');
-    }
-    return UserSession(
-      accessToken: 'mock-token',
-      accountId: 9,
-      username: username.trim(),
-      customerId: 1,
-    );
-  }
-
-  @override
-  Future<void> logout(UserSession session) async {}
-}

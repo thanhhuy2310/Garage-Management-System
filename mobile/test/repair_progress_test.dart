@@ -4,14 +4,9 @@ import 'package:garage_customer_mobile/app/app_controller.dart';
 import 'package:garage_customer_mobile/models/repair_order.dart';
 import 'package:garage_customer_mobile/models/user_session.dart';
 import 'package:garage_customer_mobile/screens/repairs/repair_progress_screen.dart';
-import 'package:garage_customer_mobile/services/appointment_service.dart';
-import 'package:garage_customer_mobile/services/auth_service.dart';
-import 'package:garage_customer_mobile/services/home_service.dart';
-import 'package:garage_customer_mobile/services/notification_service.dart';
-import 'package:garage_customer_mobile/services/profile_service.dart';
-import 'package:garage_customer_mobile/services/quotation_service.dart';
 import 'package:garage_customer_mobile/services/repair_service.dart';
-import 'package:garage_customer_mobile/services/vehicle_service.dart';
+
+import 'support/service_fakes.dart';
 
 const session = UserSession(
   accessToken: 'test-token',

@@ -19,10 +19,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.test.context.support.WithMockUser;
 
 import java.time.LocalDateTime;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,7 +41,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(TechnicianAssignmentControllerTest.FixedBusinessTime.class)
 class TechnicianAssignmentControllerTest extends ApiTestSupport {
+
+    @TestConfiguration
+    static class FixedBusinessTime {
+        @Bean @Primary
+        Clock testBusinessClock() {
+            return Clock.fixed(Instant.parse("2026-11-06T08:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
+        }
+    }
 
     @Autowired private EmployeeRepository employeeRepository;
     @Autowired private TechnicianRepository technicianRepository;
@@ -53,24 +69,38 @@ class TechnicianAssignmentControllerTest extends ApiTestSupport {
 
     @BeforeEach
     void setUp() {
-        jdbc.execute("CREATE TABLE IF NOT EXISTS BaoGia (MaBaoGia INT PRIMARY KEY,MaPhieuSuaChua INT,TrangThai NVARCHAR(50),NgayLap TIMESTAMP)");
+        jdbc.execute("""
+            CREATE TABLE IF NOT EXISTS BaoGia (
+                MaBaoGia INT PRIMARY KEY,
+                MaPhieuSuaChua INT NOT NULL,
+                NgayLap TIMESTAMP NOT NULL,
+                TongTien DECIMAL(18,2) NOT NULL DEFAULT 0,
+                TrangThai NVARCHAR(50) NOT NULL,
+                NgayXacNhan TIMESTAMP
+            )
+            """);
         jdbc.execute("ALTER TABLE KyThuatVien ADD COLUMN IF NOT EXISTS GioiHanXe INT DEFAULT 2 NOT NULL");
-        jdbc.execute("CREATE TABLE IF NOT EXISTS CaLamKyThuatVien(Id INT PRIMARY KEY,TenCa NVARCHAR(100),BatDau TIME,KetThuc TIME)");
+        jdbc.execute("CREATE TABLE IF NOT EXISTS CaLamKyThuatVien(Id INT PRIMARY KEY,TenCa NVARCHAR(100),BatDau TIME,KetThuc TIME,IsActive BOOLEAN DEFAULT TRUE)");
         jdbc.execute("CREATE TABLE IF NOT EXISTS LichLamKyThuatVien(MaKyThuatVien INT,Ngay DATE,MaCa INT)");
         firstTechnician = saveEmployee("KÃƒÂ¡Ã‚Â»Ã‚Â¹ thuÃƒÂ¡Ã‚ÂºÃ‚Â­t viÃƒÆ’Ã‚Âªn A", true);
         secondTechnician = saveEmployee("KÃƒÂ¡Ã‚Â»Ã‚Â¹ thuÃƒÂ¡Ã‚ÂºÃ‚Â­t viÃƒÆ’Ã‚Âªn B", true);
         receptionist = saveEmployee("LÃƒÂ¡Ã‚Â»Ã¢â‚¬Â¦ tÃƒÆ’Ã‚Â¢n", false);
         firstOrder = saveOrder(1);
         secondOrder = saveOrder(2);
-        jdbc.update("MERGE INTO CaLamKyThuatVien KEY(Id) VALUES (1,'Ca kiểm thử','00:00:00','23:59:59')");
+        jdbc.update("MERGE INTO CaLamKyThuatVien(Id,TenCa,BatDau,KetThuc,IsActive) KEY(Id) VALUES (1,'Ca sáng','08:00:00','12:00:00',TRUE),(2,'Ca chiều','13:00:00','19:00:00',TRUE),(3,'Ca cũ','17:00:00','19:00:00',FALSE)");
         for (var employee:java.util.List.of(firstTechnician,secondTechnician))
-            jdbc.update("INSERT INTO LichLamKyThuatVien VALUES (?,?,1)",employee.getId(),java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+            jdbc.update("INSERT INTO LichLamKyThuatVien VALUES (?,?,2)",employee.getId(),java.time.LocalDate.of(2026,11,6));
         jdbc.update("INSERT INTO BaoGia (MaBaoGia, MaPhieuSuaChua, TrangThai, NgayLap) VALUES (?,?,'DA_XAC_NHAN',CURRENT_TIMESTAMP),(?,?,'DA_XAC_NHAN',CURRENT_TIMESTAMP)", firstOrder.getId(), firstOrder.getId(), secondOrder.getId(), secondOrder.getId());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"MANAGER"})
     void managerRolesCanListAndAssignMultipleTechnicians(String role) throws Exception {
+        mockMvc.perform(get("/api/technicians/shifts").with(user("manager").roles(role)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].name").value("Ca sáng"))
+                .andExpect(jsonPath("$.data[1].name").value("Ca chiều"));
         mockMvc.perform(get("/api/technicians").with(user("manager").roles(role)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(2))
@@ -97,6 +127,28 @@ class TechnicianAssignmentControllerTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.data[1].technician.id").value(secondTechnician.getId()));
         assertEquals(2, assignmentRepository.count());
         assertEquals("DANG_SUA", repairOrderRepository.findById(firstOrder.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    @WithMockUser(roles = "MANAGER")
+    void scheduleRejectsThirdOrDuplicateShiftAndStillAllowsBothShifts() throws Exception {
+        var url="/api/technicians/"+firstTechnician.getId()+"/schedule";
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+                .contentType(APPLICATION_JSON).content(objectMapper.writeValueAsString(Map.of(
+                        "date","2026-11-06","shiftIds",java.util.List.of(1,2,1),"vehicleLimit",2))))
+                .andExpect(status().isConflict());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+                .contentType(APPLICATION_JSON).content(objectMapper.writeValueAsString(Map.of(
+                        "date","2026-11-06","shiftIds",java.util.List.of(1,1),"vehicleLimit",2))))
+                .andExpect(status().isConflict());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+                .contentType(APPLICATION_JSON).content(objectMapper.writeValueAsString(Map.of(
+                        "date","2026-11-06","shiftIds",java.util.List.of(1,2),"vehicleLimit",2))))
+                .andExpect(status().isOk());
+        assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM LichLamKyThuatVien WHERE MaKyThuatVien=? AND Ngay='2026-11-06'",Integer.class,firstTechnician.getId()));
+        mockMvc.perform(post("/api/technicians/shifts").with(user("manager").roles("MANAGER"))
+                .contentType(APPLICATION_JSON).content("{\"name\":\"Ca thứ ba\",\"start\":\"19:00\",\"end\":\"20:00\"}"))
+                .andExpect(status().isMethodNotAllowed());
     }
 
     @Test
@@ -257,7 +309,7 @@ class TechnicianAssignmentControllerTest extends ApiTestSupport {
         mockMvc.perform(post(assignmentsUrl(third)).with(user("manager").roles("MANAGER"))
                 .contentType(APPLICATION_JSON).content(request(firstTechnician.getId())))
                 .andExpect(status().isConflict());
-        mockMvc.perform(get("/api/technicians/workload").with(user("manager").roles("MANAGER")))
+        mockMvc.perform(get("/api/technicians/workload?date=2026-11-06").with(user("manager").roles("MANAGER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(secondTechnician.getId()))
                 .andExpect(jsonPath("$.data[0].status").value("Còn trống"))

@@ -1,5 +1,4 @@
 import 'customer_api.dart';
-export '../demo/profile_demo.dart';
 import '../models/customer_profile.dart';
 
 abstract interface class ProfileService {

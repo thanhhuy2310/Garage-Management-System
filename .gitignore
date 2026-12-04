@@ -30,7 +30,8 @@ TV3_*.zip
 # Local Maven cache used by sandboxed verification
 backend/.m2/
 
-# Local reports and deployment notes kept outside the source release
-/.github/
+# Local deployment artifacts. Project documentation and GitHub Actions are tracked.
 /deploy/
-/docs/
+
+# Local audit and thesis artifacts
+/output/

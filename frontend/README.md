@@ -15,7 +15,7 @@ Website có 3 khu vực chính:
 Backend cần được chạy trước. Sau đó mở terminal tại thư mục `frontend` và chạy:
 
 ```powershell
-npm install
+npm ci
 npm run dev
 ```
 
@@ -36,7 +36,7 @@ Kiểm tra lỗi TypeScript:
 .\node_modules\.bin\tsc.cmd --noEmit
 ```
 
-Những phần đã kết nối backend nằm trong `src/api`. Một số màn hình chưa có API vẫn lấy dữ liệu từ `src/mock`.
+Các màn hình chạy thật gọi Backend qua `src/api`. Dữ liệu mô phỏng chỉ được dùng trong Playwright test và không nằm trong `src`.
 
 ## Dịch vụ và phân công kỹ thuật viên
 
@@ -49,17 +49,17 @@ Lễ tân/quản lý/admin được lập phiếu từ tiếp nhận đã có tr
 
 ## Hóa đơn và thanh toán
 
-Lễ tân/quản lý/admin mở **Hóa đơn** để lập hóa đơn từ phiếu hoàn tất, xem chi tiết và thu tiền nhiều lần. Tiền dịch vụ/phụ tùng lấy từ phiếu sửa chữa trong SQL; không dùng dữ liệu mẫu hay ngày thu tiền cố định.
+Lễ tân/quản lý mở **Hóa đơn** để lập hóa đơn từ phiếu hoàn tất, xem chi tiết và thu tiền nhiều lần. Tiền dịch vụ/phụ tùng lấy từ phiếu sửa chữa trong SQL; không dùng dữ liệu mẫu hay ngày thu tiền cố định.
 
-Quản lý/admin có nút **Tài khoản ngân hàng** để lưu nhiều tài khoản. Chọn ngân hàng khi thu tiền để hiện QR. Chưa nhập số tài khoản thì không có QR; vẫn ghi nhận được giao dịch chuyển khoản đã nhận. QR không tự xác nhận thanh toán. Mã được ẩn sau 15 phút nhưng ảnh QR đã lưu không thể bị vô hiệu hóa tại ngân hàng.
+Quản lý có nút **Tài khoản ngân hàng** để lưu nhiều tài khoản. Chọn ngân hàng khi thu tiền để hiện QR. Chưa nhập số tài khoản thì không có QR; vẫn ghi nhận được giao dịch chuyển khoản đã nhận. QR không tự xác nhận thanh toán. Mã được ẩn sau 15 phút nhưng ảnh QR đã lưu không thể bị vô hiệu hóa tại ngân hàng.
 
-Hướng dẫn chạy migration, quyền và test luồng: [Sửa chữa và thu tiền](../backend/docs/REPAIR_BILLING.md). Yêu cầu phụ tùng, tiếp nhận và những màn chưa nối API vẫn cần làm tiếp.
+Hướng dẫn chạy migration, quyền và test luồng: [Sửa chữa và thu tiền](../backend/docs/REPAIR_BILLING.md).
 
 Code được chia thành `api/garage.ts` (gọi API), `types/garage.ts` (kiểu dữ liệu), `components/services`, `components/repairs` (form và giao diện), `hooks/useGarageQuery.ts` (tải dữ liệu, lỗi, tải lại). Trang trong `pages` chỉ ghép các phần này.
 
 ## Test giao diện
 
-Cần cài Google Chrome. Sau `npm install`, chạy:
+Cần cài Google Chrome. Sau `npm ci`, chạy:
 
 ```powershell
 npm run test:e2e
