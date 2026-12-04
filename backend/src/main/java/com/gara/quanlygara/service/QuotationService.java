@@ -82,6 +82,7 @@ public class QuotationService {
     public View send(int id,Change input,Account actor) {
         View item=locked(id,input.version(),actor);
         if(!"NHAP".equals(item.status())) throw new ConflictException("Chỉ gửi bản nháp để khách xác nhận.");
+        if(item.customerId()<=0) throw new ConflictException("Phiếu tiếp nhận chưa xác định khách hàng gốc. Cần đối chiếu thông tin trước khi gửi báo giá.");
         if(item.lines().isEmpty()) throw new BadRequestException("Báo giá phải có ít nhất một hạng mục.");
         item.lines().forEach(line -> PriceRules.requireWholeThousand(line.unitPrice()));
         repository.requirePerformedLinesUnchanged(item.repairOrderId(),item.lines());
