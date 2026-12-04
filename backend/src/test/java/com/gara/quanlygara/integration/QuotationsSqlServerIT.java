@@ -51,7 +51,7 @@ class QuotationsSqlServerIT {
             account(owner,"CUSTOMER",customers.get(0));account(other,"CUSTOMER",customers.get(1));account(manager,"MANAGER",null);
             vehicle=insert("Xe","MaXe",Map.of("MaKhachHang",customers.get(0),"BienSo","51A-"+tag,"HangXe","Toyota","DongXe","Vios"));
             Timestamp now=Timestamp.valueOf(LocalDateTime.now());
-            reception=insert("PhieuTiepNhan","MaTiepNhan",Map.of("MaXe",vehicle,"NgayTiepNhan",now));
+            reception=insert("PhieuTiepNhan","MaTiepNhan",Map.of("MaXe",vehicle,"MaKhachHangTiepNhan",customers.get(0),"NgayTiepNhan",now));
             order=insert("PhieuSuaChua","MaPhieuSuaChua",Map.of("MaTiepNhan",reception,"NgayLap",now,"TrangThai","MOI_TAO"));
             jdbc.update("INSERT INTO PhanCongKyThuatVien(MaPhieuSuaChua,MaKyThuatVien,NgayPhanCong) VALUES(?,?,?)",order,employee,now);
             serviceId=insert("DichVu","MaDichVu",Map.of("TenDichVu","Kiểm tra phanh","LoaiDichVu","KIEM_TRA","DonGia",new BigDecimal("100000.00")));
