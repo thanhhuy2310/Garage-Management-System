@@ -19,6 +19,8 @@ const PAGE_TITLES: Record<string, string> = {
   notifications: "Lời nhắn khách hàng",
   reports: "Báo cáo – Thống kê",
   staff: "Nhân viên",
+  "technician-schedule": "Lịch làm việc kỹ thuật viên",
+  "my-schedule": "Lịch làm việc của tôi",
   settings: "Tài khoản & Phân quyền",
   technician: "Công việc của tôi",
   "design-system": "Hệ thống giao diện",
