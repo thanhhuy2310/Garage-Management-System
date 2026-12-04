@@ -22,7 +22,8 @@ export default function Services() {
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState("")
 
-  const services = query.data ?? []
+  // Keep inactive records in the database for historical documents, but hide them here.
+  const services = (query.data ?? []).filter((service) => service.active !== false)
   const categories = [
     ...new Set(
       services
@@ -34,7 +35,7 @@ export default function Services() {
   const filtered = services.filter(
     (service) =>
       (!category || service.type === category) &&
-      `${service.name}${service.active === false ? " · Ngừng cung cấp" : ""} ${service.type ?? ""}`
+      `${service.name} ${service.type ?? ""}`
         .toLocaleLowerCase("vi")
         .includes(keyword),
   )
@@ -133,7 +134,7 @@ export default function Services() {
                   </span>
                 </div>
                 <h3 className="mt-4 break-words text-base font-semibold text-foreground">
-                  {service.name}{service.active === false && " · Ngừng cung cấp"}
+                  {service.name}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {service.type || "Chưa phân nhóm"}
@@ -141,20 +142,34 @@ export default function Services() {
                 <p className="mt-3 mb-5 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
                   {service.description || "Chưa có mô tả."}
                 </p>
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                  <span className="font-semibold text-primary">
+                <div className="mt-auto space-y-3 border-t border-border pt-4">
+                  <span className="block font-semibold text-primary">
                     {formatMoney(service.unitPrice)}
                   </span>
-                  {canManage && service.active !== false && <Button variant="danger" icon={Icons.xCircle} onClick={() => { setRemoving(service); setRemoveError("") }}>Ngừng cung cấp</Button>}
-                  <Button
-                    disabled={!canManage}
-                    variant="outline"
-                    icon={Icons.edit}
-                    aria-label={`Sửa ${service.name}`}
-                    onClick={() => openForm(service)}
-                  >
-                    Chỉnh sửa
-                  </Button>
+                  <div className="grid grid-cols-2 items-stretch gap-2">
+                    <Button
+                      disabled={!canManage}
+                      size="sm"
+                      variant="outline"
+                      icon={Icons.edit}
+                      className="min-w-0"
+                      aria-label={`Sửa ${service.name}`}
+                      onClick={() => openForm(service)}
+                    >
+                      <span className="whitespace-normal">Chỉnh sửa</span>
+                    </Button>
+                    {canManage && (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        icon={Icons.xCircle}
+                        className="min-w-0"
+                        onClick={() => { setRemoving(service); setRemoveError("") }}
+                      >
+                        <span className="whitespace-normal">Ngừng cung cấp</span>
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </Card>
             ))}
@@ -163,7 +178,7 @@ export default function Services() {
           <Card className="p-10 text-center text-muted-foreground">
             {services.length
               ? "Không tìm thấy dịch vụ phù hợp."
-              : "Chưa có dịch vụ. Thêm dịch vụ đầu tiên để bắt đầu."}
+              : "Chưa có dịch vụ đang cung cấp. Thêm dịch vụ để bắt đầu."}
           </Card>
         ))}
       <Modal open={removing !== null} onClose={() => { if (!saving) setRemoving(null) }} title="Ngừng cung cấp dịch vụ">
@@ -176,7 +191,7 @@ export default function Services() {
             setSaving(true); setRemoveError("");
             try {
               const updated = unwrap(await api.delete<ApiResponse<GarageService>>(`/api/services/${removing.id}`));
-              query.setData(items => (items ?? []).map(item => item.id === updated.id ? updated : item));
+              query.setData(items => (items ?? []).filter(item => item.id !== updated.id));
               setRemoving(null); setSuccess("Đã ngừng cung cấp dịch vụ. Lịch sử được giữ nguyên.");
             } catch (error) { setRemoveError(errorMessage(error)); }
             finally { setSaving(false); }
