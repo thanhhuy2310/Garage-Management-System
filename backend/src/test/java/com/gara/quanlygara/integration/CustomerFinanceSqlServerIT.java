@@ -94,12 +94,22 @@ class CustomerFinanceSqlServerIT {
         insert("TaiKhoan","MaTaiKhoan",Map.of("TenDangNhap",buyerLogin,"MatKhauHash","unused","VaiTro","CUSTOMER","MaKhachHang",buyer));
         db.update("UPDATE Xe SET MaKhachHang=? WHERE MaXe=?",buyer,vehicle);
         assertEquals(invoice,read("/invoices/"+invoice,200).path("id").intValue());
+        int order=db.queryForObject("SELECT MaPhieuSuaChua FROM HoaDon WHERE MaHoaDon=?",Integer.class,invoice);
+        assertEquals(order,read("/history/"+order,200).path("item").path("repairOrderId").intValue());
+        assertEquals(1,read("/history?vehicleId="+vehicle,200).path("totalElements").intValue());
+        assertEquals(1,read("/history/vehicles",200).size());
+        var staffInvoice=mvc.perform(get("/api/invoices/"+invoice).with(user("manager-privacy-test").roles("MANAGER"))).andReturn().getResponse();
+        assertEquals(200,staffInvoice.getStatus());
+        assertEquals("Nguyễn Ngọc Lan",json.readTree(staffInvoice.getContentAsByteArray()).at("/data/invoice/customerName").asText());
         var original = read("/statistics?vehicleId="+vehicle,200);
         assertEquals(1,original.path("completedVisits").intValue());
         assertEquals(0,original.path("vehicleCount").intValue());
         assertFalse(original.at("/vehicles/0/vehicle/currentlyOwned").booleanValue());
         owner = buyerLogin;
         read("/invoices/"+invoice,404);
+        read("/history/"+order,404);
+        assertEquals(0,read("/history?vehicleId="+vehicle,200).path("totalElements").intValue());
+        assertEquals(0,read("/history/vehicles",200).size());
         assertEquals(0,read("/invoices?vehicleId="+vehicle,200).size());
         assertEquals(0,read("/statistics?vehicleId="+vehicle,200).path("completedVisits").intValue());
     }
