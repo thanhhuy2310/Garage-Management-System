@@ -126,6 +126,15 @@ def main():
     if not warehouses:
         raise RuntimeError("Create a warehouse in the demo database first; no data has been seeded.")
     warehouse = warehouses[0]["id"]
+    # Use existing non-overlapping shifts; do not modify global shift definitions.
+    shifts = get("/api/technicians/shifts")
+    shifts = sorted(shifts, key=lambda x: x["start"])
+    selected = []
+    for shift in shifts:
+        if not selected or shift["start"] >= selected[-1]["end"]:
+            selected.append(shift)
+    if not selected:
+        raise RuntimeError("No existing shifts. Add ordinary work shifts in Manager first.")
     tag = uuid.uuid4().hex[:7]
     today = datetime.now(VN).date()
     owner = "Nguyễn Minh Hạnh"
@@ -149,15 +158,6 @@ def main():
     off, _ = employee("Lê Hoàng Nam", "hoangnam", "Kỹ thuật viên", "TECHNICIAN")
     _, advisor = employee("Lê Thanh Hà", "thanhha", "Cố vấn dịch vụ", "RECEPTIONIST")
     _, store = employee("Võ Ngọc Lan", "ngoclan", "Nhân viên kho", "WAREHOUSE")
-    # Use existing non-overlapping shifts; do not modify global shift definitions.
-    shifts = get("/api/technicians/shifts")
-    shifts = sorted(shifts, key=lambda x: x["start"])
-    selected = []
-    for shift in shifts:
-        if not selected or shift["start"] >= selected[-1]["end"]:
-            selected.append(shift)
-    if not selected:
-        raise RuntimeError("No existing shifts. Add ordinary work shifts in Manager first.")
     for employee_id, ids in ((tech, [s["id"] for s in selected]), (free, [s["id"] for s in selected]), (off, [])):
         for day in (today, today + timedelta(days=1)):
             put("/api/technicians/%s/schedule" % employee_id,
@@ -248,10 +248,14 @@ def main():
         put(cp + "/follow-up", {"version": version(), "status": status,
              "assessor": "Nguyễn Hoàng Nam", "note": "Theo dõi hồ sơ giả lập"}, advisor)
     def upload(category, title, desc):
+        existing = {d["id"] for d in get(cp + "/casework", advisor)["documents"]}
         api.call("POST", cp + "/documents", advisor, multipart=(
             {"version": version(), "category": category}, category.lower() + ".pdf", pdf_sample(title, desc)))
         docs = get(cp + "/casework", advisor)["documents"]
-        return docs[0]["id"]
+        added = [d["id"] for d in docs if d["id"] not in existing]
+        if len(added) != 1:
+            raise RuntimeError("Cannot identify the uploaded sample document")
+        return added[0]
     assessment = upload("GIAM_DINH", "Inspection record " + tag, "Rear bumper and right tail lamp.")
     post(cp + "/assessments", {"version": version(), "documentId": assessment,
          "damage": "Cản sau, cụm đèn hậu phải", "finding": "Sửa và sơn cản sau; thay đèn hậu phải"}, advisor)
