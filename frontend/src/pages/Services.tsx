@@ -10,11 +10,23 @@ import { useGarageQuery } from "../hooks/useGarageQuery"
 import type { GarageService } from "../types/garage"
 import { formatMoney } from "../utils/garageFormat"
 
+function serviceTypeLabel(type: string | null) {
+  if (!type?.trim()) return "Chưa phân nhóm"
+  const key = type.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d").toUpperCase().replace(/[\s_]+/g, "_")
+  const labels: Record<string, string> = {
+    BAO_DUONG: "Bảo dưỡng",
+    KIEM_TRA: "Kiểm tra",
+    SUA_CHUA: "Sửa chữa",
+  }
+  return labels[key] ?? type
+}
+
 export default function Services() {
   const canManage = readSession()?.account.role === "MANAGER"
   const [removing, setRemoving] = useState<GarageService | null>(null)
   const [removeError, setRemoveError] = useState("")
-  const query = useGarageQuery(garageApi.allServices)
+  const query = useGarageQuery(garageApi.services)
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState("")
   const [editing, setEditing] = useState<GarageService | null>(null)
@@ -27,15 +39,14 @@ export default function Services() {
   const categories = [
     ...new Set(
       services
-        .map((service) => service.type)
-        .filter((type): type is string => Boolean(type)),
+        .map((service) => serviceTypeLabel(service.type)),
     ),
   ]
   const keyword = search.trim().toLocaleLowerCase("vi")
   const filtered = services.filter(
     (service) =>
-      (!category || service.type === category) &&
-      `${service.name} ${service.type ?? ""}`
+      (!category || serviceTypeLabel(service.type) === category) &&
+      `${service.name} ${service.type ?? ""} ${serviceTypeLabel(service.type)}`
         .toLocaleLowerCase("vi")
         .includes(keyword),
   )
@@ -137,7 +148,7 @@ export default function Services() {
                   {service.name}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {service.type || "Chưa phân nhóm"}
+                  {serviceTypeLabel(service.type)}
                 </p>
                 <p className="mt-3 mb-5 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
                   {service.description || "Chưa có mô tả."}
@@ -152,21 +163,23 @@ export default function Services() {
                       size="sm"
                       variant="outline"
                       icon={Icons.edit}
-                      className="min-w-0"
+                      className="min-w-0 w-full h-full"
+                      style={{ whiteSpace: "normal", paddingInline: 8 }}
                       aria-label={`Sửa ${service.name}`}
                       onClick={() => openForm(service)}
                     >
-                      <span className="whitespace-normal">Chỉnh sửa</span>
+                      <span className="min-w-0 whitespace-normal break-words">Chỉnh sửa</span>
                     </Button>
                     {canManage && (
                       <Button
                         size="sm"
                         variant="danger"
                         icon={Icons.xCircle}
-                        className="min-w-0"
+                        className="min-w-0 w-full h-full"
+                        style={{ whiteSpace: "normal", paddingInline: 8 }}
                         onClick={() => { setRemoving(service); setRemoveError("") }}
                       >
-                        <span className="whitespace-normal">Ngừng cung cấp</span>
+                        <span className="min-w-0 whitespace-normal break-words">Ngừng cung cấp</span>
                       </Button>
                     )}
                   </div>
@@ -190,8 +203,10 @@ export default function Services() {
             if (!removing || saving) return;
             setSaving(true); setRemoveError("");
             try {
-              const updated = unwrap(await api.delete<ApiResponse<GarageService>>(`/api/services/${removing.id}`));
-              query.setData(items => (items ?? []).filter(item => item.id !== updated.id));
+              const id = removing.id;
+              unwrap(await api.delete<ApiResponse<GarageService>>(`/api/services/${id}`));
+              query.setData(items => (items ?? []).filter(item => item.id !== id));
+              query.reload();
               setRemoving(null); setSuccess("Đã ngừng cung cấp dịch vụ. Lịch sử được giữ nguyên.");
             } catch (error) { setRemoveError(errorMessage(error)); }
             finally { setSaving(false); }
