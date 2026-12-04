@@ -22,6 +22,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class ServiceControllerTest extends ApiTestSupport {
 
+    @Test
+    void deactivationPreservesRecordAndChecksPermission() throws Exception {
+        GarageService item = saveService("Service", "Type");
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/services/{id}", item.getId()).with(user("staff").roles("TECHNICIAN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/services/{id}", item.getId()).with(user("manager").roles("MANAGER")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.active").value(false));
+        assertEquals(false, serviceRepository.findById(item.getId()).orElseThrow().isActive());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/services/{id}", 999999).with(user("manager").roles("MANAGER")))
+                .andExpect(status().isNotFound());
+    }
+
     @Autowired
     private GarageServiceRepository serviceRepository;
 
