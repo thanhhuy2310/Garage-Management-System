@@ -32,12 +32,15 @@ public class QuotationRepository {
     }
     private View map(ResultSet r,int ignored) throws SQLException {
         int id=r.getInt("MaBaoGia");
+        // The stored header total can be stale on databases without the detail trigger.
+        // Use the very same persisted detail rows returned to the caller.
+        List<Line> details=lines(id);
         return new View(id,r.getInt("MaPhieuSuaChua"),r.getInt("MaKhachHang"),r.getString("HoTen"),
             r.getInt("MaXe"),r.getString("BienSo"),r.getString("HangXe"),r.getString("DongXe"),
             r.getObject("NamSanXuat",Integer.class),r.getObject("SoKm",Integer.class),
             r.getInt("PhienBan"),r.getInt("LanDieuChinh"),r.getString("TrangThai"),time(r,"NgayLap"),
             time(r,"NgayGui"),time(r,"NgayXacNhan"),r.getObject("MaNguoiLap",Integer.class),
-            r.getObject("MaNguoiDuyet",Integer.class),r.getString("LyDoTuChoi"),r.getBigDecimal("TongTien"),lines(id));
+            r.getObject("MaNguoiDuyet",Integer.class),r.getString("LyDoTuChoi"),totalOf(details),details);
     }
     public List<View> list(Integer owner) {
         return owner==null?jdbc.query(SELECT+" ORDER BY b.MaBaoGia DESC",this::map):
@@ -84,7 +87,16 @@ public class QuotationRepository {
             INSERT INTO ChiTietBaoGia(MaBaoGia,MaDichVu,MaPhuTung,NoiDung,SoLuong,DonGia) VALUES(?,?,?,?,?,?)
             """,id,line.kind()==Kind.SERVICE?line.itemId():null,line.kind()==Kind.PART?line.itemId():null,
             line.name(),line.quantity(),line.unitPrice());
-        // Total is always recomputed by SQL's existing detail trigger, never accepted from the client.
+        // Keep the header consistent even when the SQL detail trigger is absent.
+        // The surrounding service transaction holds the repair-order lock.
+        jdbc.update("""
+            UPDATE BaoGia SET TongTien=COALESCE(
+                (SELECT SUM(ThanhTien) FROM ChiTietBaoGia WHERE MaBaoGia=?),0)
+            WHERE MaBaoGia=?
+            """,id,id);
+    }
+    private static BigDecimal totalOf(List<Line> lines) {
+        return lines.stream().map(Line::amount).reduce(BigDecimal.ZERO,BigDecimal::add).setScale(2);
     }
     public void advance(View item,String status,boolean revision,Integer decidedBy,String reason,LocalDateTime at) {
         int changed=jdbc.update("""

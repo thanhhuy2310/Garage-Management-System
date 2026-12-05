@@ -140,6 +140,28 @@ class QuotationsSqlServerIT {
         assertEquals(1,count("SELECT COUNT(*) FROM ThongBao WHERE MaPhieuSuaChua=? AND LoaiThongBao=N'BAO_GIA'",order));
         assertEquals(10,count("SELECT SoLuongTon FROM PhuTung WHERE MaPhuTung=?",part));
     }
+    @Test void staleStoredTotalDoesNotUnderstateCustomerQuote()throws Exception {
+        int id=create();send(id,0);decide(id,1,true);
+        // Simulate an existing quote whose header was not maintained by the SQL trigger.
+        jdbc.update("UPDATE BaoGia SET TongTien=0 WHERE MaBaoGia=?",id);
+        String path="/api/quotations/"+id;
+        call(get(path),owner,"CUSTOMER",null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.total").value(250000))
+            .andExpect(jsonPath("$.data.lines.length()").value(2));
+        call(get("/api/quotations"),owner,"CUSTOMER",null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[0].total").value(250000));
+        call(get(path),manager,"MANAGER",null).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.total").value(250000));
+        // Reading does not change the accepted revision, status, stored header or audit.
+        assertEquals(0,jdbc.queryForObject("SELECT TongTien FROM BaoGia WHERE MaBaoGia=?",BigDecimal.class,id).signum());
+        assertEquals(3,count("SELECT COUNT(*) FROM LichSuBaoGia WHERE MaBaoGia=?",id));
+        assertEquals("DA_XAC_NHAN",jdbc.queryForObject("SELECT TrangThai FROM BaoGia WHERE MaBaoGia=?",String.class,id));
+        call(post(path+"/revise"),manager,"MANAGER",Map.of("version",2,"reason","Điều chỉnh báo giá"))
+            .andExpect(status().isOk());
+        call(put(path),manager,"MANAGER",Map.of("version",3,"lines",lines(1)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(150000));
+        assertEquals(new BigDecimal("150000.00"),jdbc.queryForObject("SELECT TongTien FROM BaoGia WHERE MaBaoGia=?",BigDecimal.class,id));
+    }
     @Test void rejectionRevisionSnapshotsAndStaleDecision()throws Exception {
         int id=create();send(id,0);decide(id,1,false);
         String snapshot=jdbc.queryForObject("SELECT NoiDung FROM LichSuBaoGia WHERE MaBaoGia=? AND PhienBan=2",String.class,id);
